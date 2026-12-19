@@ -2,3 +2,5 @@ out/
 *.keystore
 *.env
 .DS_Store
+CLAUDE.local.md
+local/
