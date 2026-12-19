@@ -1,0 +1,11 @@
+[Unit]
+Description=Calls, SMS and charging for the Lights app
+After=dbus.service mce.service
+
+[Service]
+ExecStart=/bin/sh /usr/local/bin/callback-lights
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

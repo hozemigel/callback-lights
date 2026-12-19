@@ -1,0 +1,45 @@
+#!/bin/sh
+# Tells the Lights app (Android side) about calls, SMS and charging, which Android
+# does not see on this phone. Only the fact is passed on: never a number or a text.
+D=/home/.appsupport/instance/defaultuser/data/data/app.callback.lights/files/events
+umask 022
+set -C # never write through something that is already there, such as a link: this runs as root
+
+put() { rm -f "$D/.$1" && echo "$2" > "$D/.$1" && mv "$D/.$1" "$D/$1"; }
+tell() {
+  [ -d "$D" ] && [ ! -h "$D" ] || return
+  [ -e "$D/helper" ] || put helper 1 # tells the app that the helper is here, also when the app came later
+  put "$1" "$2"
+}
+
+parse() {
+  tell helper 1
+  what=
+  while read -r line; do
+    case "$line" in
+      *member=sig_call_state_ind*) what=call ;;
+      *member=charger_state_ind*) what=charger ;;
+      *member=battery_status_ind*) what=battery ;;
+      *member=tklock_mode_ind*) what=lock ;;
+      *member=req_led_pattern_activate*) what=on ;;
+      *member=req_led_pattern_deactivate*) what=off ;;
+      *interface=org.ofono.MessageManager*member=IncomingMessage*) what=; tell sms "$(date +%s)" ;;
+      signal*|method*) what= ;;
+      string*)
+        v=${line#*\"}; v=${v%%\"*}
+        case "$what" in
+          '') ;;
+          # The phone keeps this pattern on for as long as a missed call has not been looked at.
+          on|off) [ "$v" = PatternCommunicationCall ] && tell missed $what ;;
+          *) tell "$what" "$v" ;;
+        esac
+        what= ;;
+    esac
+  done
+}
+
+[ "$1" = parse ] && { parse; exit; }
+S="type='signal',interface='com.nokia.mce.signal',member="
+R="type='method_call',interface='com.nokia.mce.request',member="
+dbus-monitor --system "${R}'req_led_pattern_activate'" "${R}'req_led_pattern_deactivate'" "${S}'sig_call_state_ind'" "${S}'charger_state_ind'" "${S}'battery_status_ind'" "${S}'tklock_mode_ind'" \
+  "type='signal',interface='org.ofono.MessageManager',member='IncomingMessage'" | parse
