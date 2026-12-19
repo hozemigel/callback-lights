@@ -2,7 +2,7 @@ package app.callback.lights;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import java.util.Calendar;
+import java.util.*;
 
 /** What the lights do for one app, and where that is stored. */
 class Rule {
@@ -33,6 +33,41 @@ class Rule {
 
   static void list(Context c, String pkg, boolean on) { prefs(c).edit().putBoolean("l:" + pkg, on).apply(); }
 
+  // A person or group in one app has a rule of their own, under "package/chat". Package names have no slash.
+
+  static String person(String pkg, String id) { return pkg + "/" + id; }
+
+  static boolean isPerson(String key) { return key.indexOf('/') > 0; }
+
+  static String app(String key) { return isPerson(key) ? key.substring(0, key.indexOf('/')) : key; }
+
+  /** Everyone in this app with a rule of their own: key, name. */
+  static List<String[]> people(Context c, String pkg) {
+    List<String[]> l = new ArrayList<>();
+    for (Map.Entry<String, ?> e : prefs(c).getAll().entrySet())
+      if (e.getKey().startsWith("n:" + pkg + "/")) l.add(new String[]{e.getKey().substring(2), (String) e.getValue()});
+    l.sort((x, y) -> x[1].compareToIgnoreCase(y[1]));
+    return l;
+  }
+
+  /** The rule for this chat, or null. Goes by the chat's id; by name only where the app gave no id. */
+  static String find(Context c, String pkg, String id, String name) {
+    String byName = null;
+    for (String[] p : people(c, pkg)) {
+      String had = p[0].substring(pkg.length() + 1);
+      if (id != null && had.equals(id)) {
+        if (!p[1].equals(name)) addPerson(c, p[0], name); // renamed, or a number that is now a contact
+        return p[0];
+      }
+      if (p[1].equals(name) && (id == null || had.equals(name))) byName = p[0];
+    }
+    return byName;
+  }
+
+  static void addPerson(Context c, String key, String name) { prefs(c).edit().putString("n:" + key, name).apply(); }
+
+  static void removePerson(Context c, String key) { prefs(c).edit().remove("n:" + key).remove("r:" + key).apply(); }
+
   static Rule load(Context c, String pkg) {
     Rule r = new Rule();
     switch (pkg) {
@@ -59,6 +94,7 @@ class Rule {
   }
 
   static String time(int t, String pkg) {
+    pkg = app(pkg);
     if (t != UNTIL_READ) return TIMES[t];
     if (pkg.equals(Events.LOW)) return "10 min";
     return pkg.equals(Events.CALL) ? "While ringing" : pkg.equals(Events.CHARGE) || pkg.equals(Events.FULL) ? "All the time" : TIMES[t];

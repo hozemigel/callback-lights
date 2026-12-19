@@ -57,6 +57,11 @@ class Player {
     h.post(() -> { if (k.equals(key)) off(); });
   }
 
+  /** Ends this one if it was to last until read. */
+  static void read(String k) {
+    h.post(() -> { if (k.equals(key) && rule.time == Rule.UNTIL_READ) off(); });
+  }
+
   /** What to show while charging; null for nothing. */
   static void ambient(Context c, Rule r) {
     app = c.getApplicationContext();

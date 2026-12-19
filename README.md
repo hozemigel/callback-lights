@@ -1,12 +1,12 @@
 # Lights for the Callback 8020
 
-Choose what the five lights on your Commodore Callback 8020 do: which colours, how they move and for how long, separately for every app.
+Choose what the five lights on your Commodore Callback 8020 do: which colours, how they move and for how long, separately for every app and, if you like, for single people.
 
-<img src="docs/list.png" width="240" alt="The list: calls, missed call, SMS, charging, battery and apps, each with its colours"> <img src="docs/edit.png" width="240" alt="Settings for one row: five colours, on or off, mode, time, speed and brightness">
+<img src="docs/list.png" width="240" alt="The list: WhatsApp with its colour, and Alex and Mia under it with their own"> <img src="docs/edit.png" width="240" alt="Settings for WhatsApp: five colours, on or off, mode, time, speed, brightness and Add a person">
 
 ## You do not need root
 
-**Install the APK, allow notification access, done.** No root, no developer mode, no computer.
+**Install the APK, allow notification access, done.** No root, no developer mode.
 
 Root is only for an optional extra, the *helper*, which adds six more events:
 
@@ -14,16 +14,21 @@ Root is only for an optional extra, the *helper*, which adds six more events:
 |---|:---:|:---:|
 | WhatsApp, Gmail and other Android apps | ✅ | ✅ |
 | Colours, modes, duration, quiet hours | ✅ | ✅ |
+| Own lights for a person | ✅ apps | ✅ apps, calls, SMS |
 | Calls and missed calls | – | ✅ |
 | SMS | – | ✅ |
 | Charging, battery full, battery low | – | ✅ |
+| Turns off the phone's own blue light for chat messages | – | ✅ |
 | **Needs developer mode and root** | **No** | **Yes** |
 
 Without the helper those six rows simply don't appear, and the phone's own lights for them keep working as before.
 
+**The phone's own blue light.** The phone has a blue light of its own for chat messages, such as WhatsApp. The app can't turn it off without root, so it can mix with your colours or cover them. The helper turns it off.
+
 ## What it does
 
 - Any mix of red, orange, yellow, green and blue, separately for every app
+- Own lights for a person: WhatsApp blinks green for Mia and red for Alex. With the helper, calls and SMS too
 - Steady, blink, fade or chase, with speed and brightness
 - 5 to 60 seconds, or until you have read the message
 - Quiet hours
@@ -38,6 +43,8 @@ Unofficial. Not made or endorsed by Commodore or Jolla.
 3. Open **Lights** and press OK. Choose **Lights** in the list, turn access on and choose **Allow**.
 4. Pick an app, pick its colours, and try them with **Test**.
 
+**For one person:** open the app in the list (or Calls, Missed call or SMS, with the helper), choose **Add a person**, allow contacts and pick who it is. Type the name on the keypad to search, as in an old text message (6 is M, 6 twice is N), or use left and right to jump from letter to letter. They start with the lights of that row, and then you change the colours. Everyone else keeps the usual ones. Groups, and people who are not in your contacts, are offered once they have written to you.
+
 Quiet hours are on from 23:00 to 07:00 until you change them, so nothing lights up at night.
 
 Keys: up and down move, left and right change a value, OK switches a colour on or off. The left key under the screen is Back, the right one is Test.
@@ -50,7 +57,7 @@ Keys: up and down move, left and right change a value, OK switches a colour on o
 - **Lockdown.** Commodore also warns that if you use developer mode to change or remove the phone's built-in protections, such as social media or browser blocking, the phone goes into lockdown: only Phone, Messages and Settings work until a factory reset, which erases your data. The helper does not touch those protections, and it has not caused a lockdown on the phone it was made on. Nobody can promise how a future update will behave.
 - **Root means full control.** A mistake made as root can break the phone. Back up first, and type only what is written here.
 
-If any of that worries you, stop at part 1. The app is complete without it.
+If any of that worries you, stop at part 1. The app works without it, apart from what the table above says.
 
 ### What "root" means here
 
@@ -97,6 +104,8 @@ Helper is active.
 
 Type `exit` twice to leave. You can also skip the computer: put the file in Downloads over USB and type the last four commands in the phone's own **Terminal** app.
 
+**Updating from 1.6:** install the new APK over the old one, then do this step again with the new file. Your settings stay. Without the new helper, calls and SMS keep their usual lights for everyone.
+
 ### Step 4: check it
 
 Open Lights. Calls, Missed call, SMS, Charging, Battery full and Battery low are now at the top. Plug in the charger: the red light should start to fade in and out.
@@ -107,13 +116,13 @@ Then turn **Remote connection** off again. The helper doesn't need it.
 
 - adds `/usr/local/bin/callback-lights`, a short shell script
 - adds `/etc/systemd/system/callback-lights.service`, which starts it with the phone
-- switches off six of the phone's own light patterns (incoming call, missed call, SMS, charging, battery full, battery low), so the two don't fight over the lights
+- switches off seven of the phone's own light patterns (incoming call, missed call, SMS, chat message, charging, battery full, battery low), so the two don't fight over the lights
 
 Nothing else. The files are in [`helper/`](helper), and they are short enough to read before you run them.
 
 ### Take it all back
 
-Always do this **before** you uninstall the app, or those six events will have no lights at all. Log in as in step 3, then:
+Always do this **before** you uninstall the app, or those events will have no lights at all. Log in as in step 3, then:
 
 ```
 cd Downloads
@@ -123,9 +132,11 @@ sh helper/install.sh undo
 
 ## Privacy
 
-The app has no internet permission, so it can't send anything anywhere. Android warns that notification access lets an app read and answer messages. Lights uses only which app a notification came from, whether it is silent or ongoing, and when it goes away.
+The app has no internet permission, so it can't send anything anywhere. Android warns that notification access lets an app read and answer messages. Lights uses only which app a notification came from, its title and chat ID (to tell who wrote), whether it is silent or ongoing, and when it goes away. It does not read the message itself. Recent names are kept in memory only; the name and chat ID are saved only for the people you add, and removing the person deletes them.
 
-The system announces an SMS together with its text, so the text does pass through the helper. It is dropped right away: the app is told only that an SMS came.
+Contacts are optional. They are used to show you the list and to find out whose number is calling, or which messenger name belongs to the person you picked. If you don't allow them, everything else works.
+
+The system announces an SMS together with its text, so the text does pass through the helper. It is dropped right away: the app is told only that an SMS came, and from which number. The number of a call is passed on too. Lights looks it up in your contacts and does not save it.
 
 ## Good to know
 

@@ -1,6 +1,7 @@
 #!/bin/sh
 # Tells the Lights app (Android side) about calls, SMS and charging, which Android
-# does not see on this phone. Only the fact is passed on: never a number or a text.
+# does not see on this phone. For a call or an SMS the number is passed on too, so that a
+# person can have lights of their own. The text of an SMS never is.
 D=/home/.appsupport/instance/defaultuser/data/data/app.callback.lights/files/events
 umask 022
 set -C # never write through something that is already there, such as a link: this runs as root
@@ -15,7 +16,9 @@ tell() {
 parse() {
   tell helper 1
   what=
+  want= next=
   while read -r line; do
+    case "$line" in signal*|method*) want= next= ;; esac
     case "$line" in
       *member=sig_call_state_ind*) what=call ;;
       *member=charger_state_ind*) what=charger ;;
@@ -23,8 +26,14 @@ parse() {
       *member=tklock_mode_ind*) what=lock ;;
       *member=req_led_pattern_activate*) what=on ;;
       *member=req_led_pattern_deactivate*) what=off ;;
-      *interface=org.ofono.MessageManager*member=IncomingMessage*) what=; tell sms "$(date +%s)" ;;
+      *interface=org.ofono.MessageManager*member=IncomingMessage*) what=; want=sender; tell sms "$(date +%s)" ;;
+      *interface=org.ofono.VoiceCallManager*member=CallAdded*) what=; want=caller; tell caller "" ;;
       signal*|method*) what= ;;
+      'string "LineIdentification"'|'string "Sender"') next=$want; what= ;;
+      variant*string*)
+        v=${line#*\"}; v=${v%%\"*}
+        case "$v" in ''|*[!0-9+]*) ;; *) [ -n "$next" ] && tell "$next" "$v" ;; esac # hidden numbers and names such as a bank's stay out
+        next= ;;
       string*)
         v=${line#*\"}; v=${v%%\"*}
         case "$what" in
@@ -42,4 +51,5 @@ parse() {
 S="type='signal',interface='com.nokia.mce.signal',member="
 R="type='method_call',interface='com.nokia.mce.request',member="
 dbus-monitor --system "${R}'req_led_pattern_activate'" "${R}'req_led_pattern_deactivate'" "${S}'sig_call_state_ind'" "${S}'charger_state_ind'" "${S}'battery_status_ind'" "${S}'tklock_mode_ind'" \
-  "type='signal',interface='org.ofono.MessageManager',member='IncomingMessage'" | parse
+  "type='signal',interface='org.ofono.MessageManager',member='IncomingMessage'" \
+  "type='signal',interface='org.ofono.VoiceCallManager',member='CallAdded'" | parse

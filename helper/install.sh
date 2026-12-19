@@ -1,10 +1,10 @@
 #!/bin/sh
 # Run on the phone, as root, from this folder:
-#   sh install.sh        start the helper and switch off the six system light patterns it replaces
+#   sh install.sh        start the helper and switch off the seven system light patterns it replaces
 #   sh install.sh undo   take it all back
 [ "$(id -u)" = 0 ] || { echo "Run this as root: devel-su sh install.sh"; exit 1; }
 patterns() {
-  for p in CallRinging CommunicationCall CommunicationSMS BatteryCharging BatteryFull BatteryLow; do
+  for p in CallRinging CommunicationCall CommunicationSMS CommunicationIM BatteryCharging BatteryFull BatteryLow; do
     dbus-send --system --print-reply --dest=com.nokia.mce /com/nokia/mce/request com.nokia.mce.request.set_config \
       string:/system/osso/dsm/leds/Pattern$p variant:boolean:$1 > /dev/null || echo "Could not set Pattern$p"
   done

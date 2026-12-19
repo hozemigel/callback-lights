@@ -1,5 +1,6 @@
 package app.callback.lights;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.*;
 import android.content.pm.*;
@@ -10,7 +11,7 @@ import android.view.*;
 import java.util.*;
 
 public class Main extends Activity {
-  static final int HOME = 0, EDIT = 1, QUIET = 2, ADD = 3;
+  static final int HOME = 0, EDIT = 1, QUIET = 2, ADD = 3, PEOPLE = 4;
   static final String ADD_ROW = "+";
   static final int WHITE = 0xffffffff, GREY = 0xffbababa, TEAL = 0xff8fcdd2, UNLIT = 0xff343a3d;
   static final int[] COLORS = {0xffc4605a, 0xffcb8850, 0xffcdb260, 0xff68a874, 0xff5a98bb};
@@ -20,6 +21,13 @@ public class Main extends Activity {
 
   final List<String[]> apps = new ArrayList<>(); // package, name
   final List<String[]> more = new ArrayList<>(); // not in the list: package, name, why
+  final List<String[]> everyone = new ArrayList<>(), chats = new ArrayList<>(); // who can get lights of their own here, and those that match: key, name, why
+  String typed = "";
+  /** Letters on the number keys; pressing the same key again soon gives the next one. */
+  static final String[] KEYS = {" 0", "1", "abc2", "def3", "ghi4", "jkl5", "mno6", "pqrs7", "tuv8", "wxyz9"};
+  static final int AGAIN = 1000;
+  int lastKey = -1, presses;
+  long pressed;
   int screen, app, sel, top, lamp;
   Rule rule = new Rule();
   boolean allowed;
@@ -67,6 +75,7 @@ public class Main extends Activity {
     });
     if (Events.helper(this)) for (int i = Events.ROWS.length - 1; i >= 0; i--)
       if (!Boolean.FALSE.equals(Rule.listed(this, Events.ROWS[i][0]))) apps.add(0, Events.ROWS[i]);
+    for (int i = apps.size() - 1; i >= 0; i--) apps.addAll(i + 1, Rule.people(this, apps.get(i)[0]));
     apps.add(new String[]{ADD_ROW, "Add to list"});
     if (screen == HOME) sel = Math.min(sel, apps.size() - 1);
   }
@@ -82,7 +91,72 @@ public class Main extends Activity {
 
   // ---- what the keys do ----
 
-  int count() { return screen == HOME ? apps.size() : screen == ADD ? more.size() : screen == QUIET ? 3 : 7; }
+  int count() { return screen == HOME ? apps.size() : screen == ADD ? more.size() : screen == PEOPLE ? chats.size() : screen == QUIET ? 3 : removeRow() + 1; }
+
+  /** On the page of an app, calls or SMS, row 6 leads to its people. */
+  boolean hasPeople() { String k = apps.get(app)[0]; return !Rule.isPerson(k) && (!k.startsWith("@") || k.equals(Events.CALL) || k.equals(Events.MISSED) || k.equals(Events.SMS)); }
+
+  int removeRow() { return hasPeople() ? 7 : 6; }
+
+  void people() {
+    Player.stop("test");
+    String pkg = apps.get(app)[0];
+    SharedPreferences had = Rule.prefs(this);
+    everyone.clear();
+    Set<String> names = new HashSet<>();
+    for (String[] p : Rule.people(this, pkg)) names.add(p[1]);
+    for (Map.Entry<String, String> e : Listener.recent.entrySet()) {
+      if (!Rule.app(e.getKey()).equals(pkg) || had.contains("n:" + e.getKey()) || had.contains("n:" + Rule.person(pkg, e.getValue()))) continue;
+      everyone.add(0, new String[]{e.getKey(), e.getValue(), "Wrote recently"});
+      names.add(e.getValue());
+    }
+    // Messengers show a contact under the name it has in the contacts, so the name is enough.
+    for (String n : Contacts.names(this)) if (!names.contains(n)) everyone.add(new String[]{Rule.person(pkg, n), n, "Contact"});
+    screen = PEOPLE; lastKey = -1; type("");
+  }
+
+  void type(String s) {
+    typed = s; sel = 0; top = 0; chats.clear();
+    for (String[] p : everyone) if (s.isEmpty() || Contacts.matches(p[1], s)) chats.add(p);
+    view.invalidate();
+  }
+
+  void press(int digit, long when) {
+    boolean again = digit == lastKey && when - pressed < AGAIN && !typed.isEmpty();
+    presses = again ? presses + 1 : 0; lastKey = digit; pressed = when;
+    type((again ? typed.substring(0, typed.length() - 1) : typed) + KEYS[digit].charAt(presses % KEYS[digit].length()));
+    view.postInvalidateDelayed(AGAIN); // the cursor shows when the next letter can come
+  }
+
+  void erase() { lastKey = -1; type(typed.substring(0, typed.length() - 1)); }
+
+  /** To the next or previous first letter. */
+  void letter(int d) {
+    if (chats.isEmpty()) return;
+    int n = chats.size(), i = sel;
+    do i = (i + d + n) % n; while (i != sel && initial(i).equals(initial(sel)));
+    if (d < 0) while (i > 0 && initial(i - 1).equals(initial(i))) i--;
+    sel = i; view.invalidate();
+  }
+
+  String initial(int i) { String[] p = chats.get(i); return p[2] + p[1].substring(0, p[1].offsetByCodePoints(0, 1)).toUpperCase(); }
+
+  void choose() {
+    if (!Contacts.allowed(this)) requestPermissions(new String[]{Manifest.permission.READ_CONTACTS}, 1);
+    people();
+  }
+
+  @Override public void onRequestPermissionsResult(int code, String[] what, int[] said) { if (screen == PEOPLE) people(); }
+
+  /** A person starts with the lights of the app, ready to be changed. */
+  void addPerson(int i) {
+    if (i >= chats.size()) return;
+    String key = chats.get(i)[0];
+    Rule r = Rule.load(this, apps.get(app)[0]);
+    r.on = true; r.save(this, key);
+    Rule.addPerson(this, key, chats.get(i)[1]);
+    home(key); open(sel);
+  }
 
   void home(String pkg) {
     screen = HOME; sel = 0; loadApps();
@@ -99,6 +173,8 @@ public class Main extends Activity {
   void remove() {
     Player.stop("test");
     int at = app;
+    String key = apps.get(app)[0];
+    if (Rule.isPerson(key)) { Rule.removePerson(this, key); home(Rule.app(key)); return; }
     Rule.list(this, apps.get(app)[0], false); charging(apps.get(app)[0]); home(""); sel = Math.min(at, apps.size() - 1);
   }
 
@@ -109,6 +185,8 @@ public class Main extends Activity {
   void back() {
     Player.stop("test");
     if (screen == HOME) { finish(); return; }
+    if (screen == PEOPLE && !typed.isEmpty()) { erase(); return; }
+    if (screen == PEOPLE) { open(app); sel = 6; return; }
     home(screen == EDIT ? apps.get(app)[0] : screen == ADD ? ADD_ROW : "");
   }
 
@@ -125,7 +203,9 @@ public class Main extends Activity {
     else if (screen == HOME) open(sel);
     else if (screen == ADD) add(sel);
     else if (screen == EDIT && sel == 0) toggle(lamp);
-    else if (screen == EDIT && sel == 6) remove();
+    else if (screen == PEOPLE) addPerson(sel);
+    else if (screen == EDIT && sel == removeRow()) remove();
+    else if (screen == EDIT && sel == 6) choose();
     else change(1);
   }
 
@@ -137,7 +217,8 @@ public class Main extends Activity {
   void charging(String pkg) { if (pkg.equals(Events.CHARGE) || pkg.equals(Events.FULL)) Events.battery(getApplicationContext(), false); }
 
   void change(int d) {
-    if (screen == HOME || screen == ADD || screen == EDIT && sel == 6) return;
+    if (screen == PEOPLE) { letter(d); return; }
+    if (screen == HOME || screen == ADD || screen == EDIT && sel >= 6) return;
     if (screen == QUIET) {
       SharedPreferences p = Rule.prefs(this);
       if (sel == 0) p.edit().putBoolean("quiet", !p.getBoolean("quiet", true)).apply();
@@ -158,6 +239,12 @@ public class Main extends Activity {
   @Override public boolean dispatchKeyEvent(KeyEvent e) {
     int k = e.getKeyCode();
     boolean down = e.getAction() == KeyEvent.ACTION_DOWN, first = down && e.getRepeatCount() == 0;
+    if (screen == PEOPLE && allowed) {
+      int ch = Character.toLowerCase(e.getUnicodeChar());
+      if (k >= KeyEvent.KEYCODE_0 && k <= KeyEvent.KEYCODE_9) { if (first) press(k - KeyEvent.KEYCODE_0, e.getEventTime()); return true; }
+      if (Character.isLetterOrDigit(ch)) { if (first) { lastKey = -1; type(typed + (char) ch); } return true; }
+      if (k == KeyEvent.KEYCODE_DEL) { if (down && !typed.isEmpty()) erase(); return true; }
+    }
     switch (k) {
       // On release, or the release would land in whatever is behind us.
       case KeyEvent.KEYCODE_BACK: if (!down) back(); return true;
@@ -219,11 +306,13 @@ public class Main extends Activity {
       return Math.min(n, m.top + fit);
     }
 
-    void row(Canvas c, int i, float y, String name, String sub, float max) {
+    void row(Canvas c, int i, float y, String name, String sub, float max) { row(c, i, y, 36, name, sub, max); }
+
+    void row(Canvas c, int i, float y, float x, String name, String sub, float max) {
       boolean on = i == m.sel;
-      if (on) { selected(c, y, 56); p.setColor(WHITE); c.drawCircle(21, y + 28, 5, p); }
-      text(c, name, 36, y + 25, 22, WHITE, Paint.Align.LEFT, max);
-      text(c, sub, 36, y + 44, 15, on ? 0xffd9eef0 : GREY, Paint.Align.LEFT, max);
+      if (on) { selected(c, y, 56); p.setColor(WHITE); c.drawCircle(x - 15, y + 28, 5, p); }
+      text(c, name, x, y + 25, 22, WHITE, Paint.Align.LEFT, max);
+      text(c, sub, x, y + 44, 15, on ? 0xffd9eef0 : GREY, Paint.Align.LEFT, max);
     }
 
     void note(Canvas c, float y, String... lines) { for (String s : lines) { text(c, s, 16, y, 17, GREY, Paint.Align.LEFT, 290); y += 23; } }
@@ -242,7 +331,8 @@ public class Main extends Activity {
           tap(0, y, 320, y + 56, () -> m.open(at));
           if (pkg.equals(ADD_ROW)) { row(c, i, y, "Add to list", m.more.size() + " not in the list", 270); continue; }
           Rule r = Rule.load(m, pkg);
-          row(c, i, y, m.apps.get(i)[1], r.summary(pkg), 196);
+          boolean person = Rule.isPerson(pkg); // under their app, a step in
+          row(c, i, y, person ? 56 : 36, m.apps.get(i)[1], r.summary(pkg), person ? 176 : 196);
           for (int k = 0; k < 5; k++) { p.setColor(r.has(k) ? COLORS[k] : UNLIT); if (r.has(k) && !r.on) p.setAlpha(90); c.drawCircle(248 + k * 13, y + 28, 4, p); }
         }
       } else if (m.screen == ADD) {
@@ -252,6 +342,16 @@ public class Main extends Activity {
           float y = 46 + (i - m.top) * 56; int at = i;
           row(c, i, y, m.more.get(i)[1], m.more.get(i)[2], 270);
           tap(0, y, 320, y + 56, () -> m.add(at));
+        }
+      } else if (m.screen == PEOPLE) {
+        title = m.typed.isEmpty() ? "Type a name to search" : "Search: " + m.typed.substring(0, 1).toUpperCase() + m.typed.substring(1) + (m.lastKey >= 0 && SystemClock.uptimeMillis() - m.pressed < AGAIN ? "" : "|"); left = m.typed.isEmpty() ? "Back" : "Delete";
+        if (!m.typed.isEmpty()) { if (m.chats.isEmpty()) note(c, 80, "Nobody found."); }
+        else if (!Contacts.allowed(m)) { if (m.chats.isEmpty()) note(c, 80, "To choose from your contacts,", "Lights has to see them.", "", "Go back, choose Add a person", "again and allow contacts.", "", "If it no longer asks, allow them", "for Lights in Android settings."); }
+        else if (m.chats.isEmpty()) note(c, 80, "No contacts with a number.");
+        for (int end = scroll(m.chats.size()), i = m.top; i < end; i++) {
+          float y = 46 + (i - m.top) * 56; int at = i;
+          row(c, i, y, m.chats.get(i)[1], m.chats.get(i)[2], 270);
+          tap(0, y, 320, y + 56, () -> m.addPerson(at));
         }
       } else if (m.screen == EDIT) {
         boolean test = "test".equals(Player.key);
@@ -270,11 +370,18 @@ public class Main extends Activity {
           text(c, NAMES[i], x, 116, 14, lit || here ? WHITE : GREY, Paint.Align.CENTER, 58);
           tap(x - 29, 48, x + 29, 128, () -> m.toggle(at));
         }
+        boolean people = m.hasPeople(); int h = people ? 32 : 41, last = 134 + (people ? 6 : 5) * h;
         int[] v = {m.rule.on ? 1 : 0, m.rule.mode, m.rule.time, m.rule.speed, m.rule.level};
-        for (int i = 0; i < 5; i++) option(c, i + 1, 134 + i * 41, 41, FIELDS[i], i == 2 ? Rule.time(v[2], m.apps.get(m.app)[0]) : VALUES[i][v[i]]);
-        if (m.sel == 6) selected(c, 339, 41);
-        text(c, "Remove from list", 16, 366, 20, WHITE, Paint.Align.LEFT, 290);
-        tap(0, 339, 320, 380, m::remove);
+        for (int i = 0; i < 5; i++) option(c, i + 1, 134 + i * h, h, FIELDS[i], i == 2 ? Rule.time(v[2], m.apps.get(m.app)[0]) : VALUES[i][v[i]]);
+        if (people) {
+          if (m.sel == 6) selected(c, 134 + 5 * h, h);
+          text(c, "Add a person", 16, 134 + 5.5f * h + 7, 20, WHITE, Paint.Align.LEFT, 270);
+          arrow(c, 298, 134 + 5.5f * h, 1, m.sel == 6 ? WHITE : GREY);
+          tap(0, 134 + 5 * h, 320, last, m::choose);
+        }
+        if (m.sel == m.removeRow()) selected(c, last, h);
+        text(c, "Remove from list", 16, last + h / 2f + 7, 20, WHITE, Paint.Align.LEFT, 290);
+        tap(0, last, 320, last + h, m::remove);
         if (test) postInvalidateDelayed(50);
         if (!Player.reachable()) title = "Lights can't be reached";
       } else {
