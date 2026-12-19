@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Lights helper
+Comment=Calls, SMS and charging for Lights. Uninstall this to remove the helper.
+Icon=lights-helper-gear
+# Opens nothing: the icon is here so that the helper can be uninstalled like an app.
+Exec=/usr/bin/true
+X-Nemo-Application-Type=no-invoker
+
+[X-Sailjail]
+Permissions=
+OrganizationName=app.callback
+ApplicationName=lightshelper

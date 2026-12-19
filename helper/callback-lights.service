@@ -3,7 +3,7 @@ Description=Calls, SMS and charging for the Lights app
 After=dbus.service mce.service
 
 [Service]
-ExecStart=/bin/sh /usr/local/bin/callback-lights
+ExecStart=/bin/sh /usr/libexec/callback-lights
 Restart=always
 RestartSec=5
 

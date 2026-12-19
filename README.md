@@ -8,7 +8,7 @@ Choose what the five lights on your Commodore Callback 8020 do: which colours, h
 
 **Install the APK, allow notification access, done.** No root, no developer mode.
 
-Root is only for an optional extra, the *helper*, which adds six more events:
+Only an optional extra, the *helper*, runs with root rights. It is one more file to open and install, and it adds six more events:
 
 | | APK only | APK + helper |
 |---|:---:|:---:|
@@ -19,7 +19,7 @@ Root is only for an optional extra, the *helper*, which adds six more events:
 | SMS | – | ✅ |
 | Charging, battery full, battery low | – | ✅ |
 | Turns off the phone's own blue light for chat messages | – | ✅ |
-| **Needs developer mode and root** | **No** | **Yes** |
+| **Runs with root rights** | **No** | **Yes** |
 
 Without the helper those six rows simply don't appear, and the phone's own lights for them keep working as before.
 
@@ -36,6 +36,25 @@ Without the helper those six rows simply don't appear, and the phone's own light
 
 Unofficial. Not made or endorsed by Commodore or Jolla.
 
+## How it works
+
+There are two files. Most people need only the first.
+
+| | **Lights** | **Lights helper** |
+|---|---|---|
+| File | `lights.apk` | `lights-helper.rpm` |
+| Icon | five coloured bars | a grey gear |
+| What it is for | you choose the colours here | lets Lights see calls, SMS, charging and the battery, and turns off the phone's own lights for them |
+| Do you open it? | yes, whenever you want to change something | no, nothing happens when you open it |
+| What it asks for | notification access, the first time. Contacts, only when you add a person | nothing in the app itself. You only confirm the installation |
+| When it works | all the time, in the background | all the time, in the background |
+
+**All the time, not just once.** Both start working as soon as they are set up, and keep working when they are closed and when the screen is off. You don't have to open either of them again. They are made to start with the phone too.
+
+**What happens when a message comes:** Android tells Lights which app it is from and who wrote. Lights finds your colours for that person, or else for the app, and plays them.
+
+**What happens when someone calls or sends an SMS:** Android can't see that on this phone. The helper sees it and tells Lights, and Lights plays your colours.
+
 ## Part 1: the app (everyone)
 
 1. Download `lights.apk` from [Releases](../../releases/latest) and put it on the phone, for example in Downloads over USB.
@@ -49,86 +68,53 @@ Quiet hours are on from 23:00 to 07:00 until you change them, so nothing lights 
 
 Keys: up and down move, left and right change a value, OK switches a colour on or off. The left key under the screen is Back, the right one is Test.
 
-## Part 2: the helper (optional, needs root)
+## Part 2: the helper (optional)
+
+It adds calls, missed calls, SMS, charging and battery, and turns off the phone's own blue light for chat messages.
 
 ### Read this first
 
-- **Warranty.** The phone itself warns that developer mode may void your warranty, and that damage or data loss from using it is not covered.
-- **Lockdown.** Commodore also warns that if you use developer mode to change or remove the phone's built-in protections, such as social media or browser blocking, the phone goes into lockdown: only Phone, Messages and Settings work until a factory reset, which erases your data. The helper does not touch those protections, and it has not caused a lockdown on the phone it was made on. Nobody can promise how a future update will behave.
-- **Root means full control.** A mistake made as root can break the phone. Back up first, and type only what is written here.
+- **It runs with full rights (root).** Android apps can't see calls or SMS on this phone, so the helper works on the Sailfish side. Nothing is unlocked or flashed. It is a short script, and you can read it in [`helper/`](helper).
+- **Warranty.** The phone warns that untrusted software may void your warranty, and that damage from it is not covered.
+- **Lockdown.** Commodore warns that changing or removing the phone's built-in protections, such as social media or browser blocking, locks the phone down: only Phone, Messages and Settings work until a factory reset, which erases your data. The helper does not touch those protections, and it has not caused a lockdown on the phone it was made on. Nobody can promise how a future update will behave, so back up first.
 
 If any of that worries you, stop at part 1. The app works without it, apart from what the table above says.
 
-### What "root" means here
+### Install it
 
-Nothing is unlocked or flashed. Sailfish OS has an official developer mode, and it comes with a command, `devel-su`, that gives you root after you type a password you choose yourself. You do **not** need to turn on "Enable bootloader unlocking". Leave it off.
+1. Open **Lights** once, so that its folder exists.
+2. Download `lights-helper.rpm` from [Releases](../../releases/latest) and put it on the phone, in Downloads, like the APK.
+3. Open it on the phone and install it. It needs the same **Untrusted software** setting.
+4. Open **Lights**. Calls, Missed call, SMS, Charging, Battery full and Battery low are now at the top. Plug in the charger: the red light should start to fade in and out.
 
-### Step 1: turn on developer mode
-
-1. Open **Settings → Developer mode** (it may be called **Developer tools**).
-2. Turn on **Developer mode**, read the warnings and accept. The phone may ask for a Jolla account.
-3. Let it install and restart the phone. You can't make or take calls while it restarts.
-
-### Step 2: set a password
-
-1. Open the same page again.
-2. Turn on **Remote connection**.
-3. Type a password under **Set password** and save it. This is the password `devel-su` asks for. Use a good one: anyone on your Wi-Fi who knows it can log in to the phone.
-4. Note the **Wi-Fi IP address** on that page, such as `192.168.1.50`.
-
-### Step 3: install the helper
-
-Open Lights once before this, so that its folder exists.
-
-Download `lights-helper.tar.gz` from [Releases](../../releases/latest) to a computer on the same Wi-Fi. Open a terminal there (Terminal on a Mac or Linux, PowerShell on Windows), go to the folder with the file, and use your phone's address in place of `192.168.1.50`:
-
-```
-scp lights-helper.tar.gz defaultuser@192.168.1.50:Downloads/
-ssh defaultuser@192.168.1.50
-```
-
-Each one asks for the password from step 2. Nothing shows while you type it; that is normal. You are now on the phone. Type these one at a time:
+Developer mode should not be needed, but it was on when this was tested. If the file won't open, and you have developer mode, this does the same in the phone's **Terminal** app:
 
 ```
 cd Downloads
-tar xzf lights-helper.tar.gz
-devel-su
-sh helper/install.sh
+devel-su rpm -U lights-helper.rpm
 ```
 
-`devel-su` asks for the same password once more. At the end you should see:
+### After you install it
 
-```
-Helper is active.
-```
+- **You don't start it.** It is already working when the installation ends.
+- **Nothing happens when you open Lights helper.** That is normal, it has no screen. If the phone shows a question about permissions, it makes no difference what you answer: the helper does not work through that icon.
+- **It works all the time**, not only the first time, until you remove it.
+- **Keep it installed.** If you remove it, calls, SMS, charging and battery disappear from Lights, and the phone's own lights come back.
+- **Colours are chosen in Lights**, not in the helper.
 
-Type `exit` twice to leave. You can also skip the computer: put the file in Downloads over USB and type the last four commands in the phone's own **Terminal** app.
+### Update it
 
-**Updating from 1.6:** install the new APK over the old one, then do this step again with the new file. Your settings stay. Without the new helper, calls and SMS keep their usual lights for everyone.
+Install the new `lights.apk` and the new `lights-helper.rpm` over the old ones. Your settings stay. A helper from version 1.6 is replaced too.
 
-### Step 4: check it
+### Remove it
 
-Open Lights. Calls, Missed call, SMS, Charging, Battery full and Battery low are now at the top. Plug in the charger: the red light should start to fade in and out.
-
-Then turn **Remote connection** off again. The helper doesn't need it.
+Remove **Lights helper** from the phone's app grid, like any other app. The phone's own lights come back. Do this **before** you remove Lights itself, or those events will have no lights at all.
 
 ### What it changes
 
-- adds `/usr/local/bin/callback-lights`, a short shell script
-- adds `/etc/systemd/system/callback-lights.service`, which starts it with the phone
+- adds `/usr/libexec/callback-lights`, a short shell script, and a service that starts it with the phone
+- adds the **Lights helper** icon, which is there only so that you can remove the helper
 - switches off seven of the phone's own light patterns (incoming call, missed call, SMS, chat message, charging, battery full, battery low), so the two don't fight over the lights
-
-Nothing else. The files are in [`helper/`](helper), and they are short enough to read before you run them.
-
-### Take it all back
-
-Always do this **before** you uninstall the app, or those events will have no lights at all. Log in as in step 3, then:
-
-```
-cd Downloads
-devel-su
-sh helper/install.sh undo
-```
 
 ## Privacy
 
@@ -154,6 +140,8 @@ You need a JDK and the Android SDK with build-tools 36.0.0 and platform android-
 ```
 
 The result is `out/lights.apk`, signed with a throwaway test key unless you set `KEYSTORE` and `KEYSTORE_PASS`. Android won't install it over a release signed with another key.
+
+`helper/build.sh` makes `out/lights-helper.rpm`. It needs Docker.
 
 `PHONE=<ip> dev/install.sh` installs the app and the helper over SSH. It needs root login by key.
 
