@@ -1,0 +1,20 @@
+Choose what the five lights on the Commodore Callback 8020 do: which colours, how they move and for how long, separately for every app and, if you like, for single people.
+
+<b>This app is only for the Callback 8020.</b> On other phones it does nothing.
+
+<ul>
+<li>Any mix of red, orange, yellow, green and blue, separately for every app</li>
+<li>Own lights for a person: WhatsApp blinks green for Mia and red for Alex</li>
+<li>Steady, blink, fade or chase, with speed and brightness</li>
+<li>5 to 60 seconds, or until you have read the message</li>
+<li>Quiet hours</li>
+<li>Works entirely from the keypad</li>
+</ul>
+
+Install the app and allow notification access. No root needed.
+
+An optional helper adds calls, missed calls, SMS, charging and battery, and turns off the phone's own blue light for chat messages. It runs with root rights on the Sailfish OS side of the phone and is not part of this app: the app only opens its download link from GitHub in the browser. Read the warnings in the README before you install it.
+
+The app has no internet permission. It uses only which app a notification came from, its title and chat ID (to tell who wrote). It does not read the message itself.
+
+Unofficial. Not made or endorsed by Commodore or Jolla.

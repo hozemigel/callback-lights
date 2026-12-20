@@ -15,7 +15,8 @@ rm -rf out; mkdir -p out/cls
 "$T/aapt2" link -o out/u.apk -I "$A" --manifest AndroidManifest.xml -A assets out/res.zip
 javac -encoding UTF-8 -nowarn -Xlint:-options -source 11 -target 11 -classpath "$A" -d out/cls src/app/callback/lights/*.java
 "$T/d8" --release --min-api 26 --lib "$A" --output out $(find out/cls -name '*.class')
-(cd out && zip -q u.apk classes.dex)
+# Fixed date and no extra fields, so that the same source always gives the same APK (reproducible builds).
+(cd out && touch -t 198001010000 classes.dex && zip -q -X u.apk classes.dex)
 "$T/zipalign" -f 4 out/u.apk out/a.apk
 "$T/apksigner" sign --ks "$KEYSTORE" --ks-pass env:KEYSTORE_PASS --out out/lights.apk out/a.apk
 ls -l out/lights.apk

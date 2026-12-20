@@ -1,0 +1,1 @@
+Same app as 1.8. The build now gives exactly the same APK every time, for F-Droid.

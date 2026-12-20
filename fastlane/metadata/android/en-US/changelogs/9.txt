@@ -1,0 +1,1 @@
+The helper can now be installed from the app: the first row, Calls, SMS, charging, has a Download button and says when the helper is installed.
