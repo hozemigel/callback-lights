@@ -130,6 +130,7 @@ The system announces an SMS together with its text, so the text does pass throug
 - Calls, missed calls and SMS have been tested with simulated events, not yet with a SIM card.
 - One thing plays at a time and the newest wins. If a message interrupts a light that was on "until read", that light does not come back. Charging does.
 - "Until read" moves for ten minutes, then stays lit, to spare the battery. For SMS it ends when the phone is unlocked.
+- Battery: in a 17 hour test Lights used about 9 seconds of CPU time in all. See the [battery test](docs/battery.md).
 
 ## Build
 
