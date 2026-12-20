@@ -11,8 +11,9 @@ import android.view.*;
 import java.util.*;
 
 public class Main extends Activity {
-  static final int HOME = 0, EDIT = 1, QUIET = 2, ADD = 3, PEOPLE = 4;
-  static final String ADD_ROW = "+";
+  static final int HOME = 0, EDIT = 1, QUIET = 2, ADD = 3, PEOPLE = 4, HELPER = 5;
+  static final String ADD_ROW = "+", HELPER_ROW = "!";
+  static final String HELPER_URL = "https://github.com/hozemigel/callback-lights/releases/latest/download/lights-helper.rpm";
   static final int WHITE = 0xffffffff, GREY = 0xffbababa, TEAL = 0xff8fcdd2, UNLIT = 0xff343a3d;
   static final int[] COLORS = {0xffc4605a, 0xffcb8850, 0xffcdb260, 0xff68a874, 0xff5a98bb};
   static final String[] NAMES = {"Red", "Orange", "Yellow", "Green", "Blue"};
@@ -77,6 +78,8 @@ public class Main extends Activity {
       if (!Boolean.FALSE.equals(Rule.listed(this, Events.ROWS[i][0]))) apps.add(0, Events.ROWS[i]);
     for (int i = apps.size() - 1; i >= 0; i--) apps.addAll(i + 1, Rule.people(this, apps.get(i)[0]));
     apps.add(new String[]{ADD_ROW, "Add to list"});
+    // Where Calls and SMS will be once the helper is there, so nobody has to scroll for it.
+    if (!Events.helper(this)) apps.add(0, new String[]{HELPER_ROW, "Calls, SMS, charging"});
     if (screen == HOME) sel = Math.min(sel, apps.size() - 1);
   }
 
@@ -180,6 +183,7 @@ public class Main extends Activity {
 
   void open(int i) {
     if (apps.get(i)[0].equals(ADD_ROW)) { screen = ADD; sel = 0; view.invalidate(); return; }
+    if (apps.get(i)[0].equals(HELPER_ROW)) { screen = HELPER; sel = 0; view.invalidate(); return; }
     app = i; rule = Rule.load(this, apps.get(i)[0]); screen = EDIT; sel = 0; lamp = rule.lamps == 0 ? 0 : Integer.numberOfTrailingZeros(rule.lamps); view.invalidate(); }
 
   void back() {
@@ -187,12 +191,13 @@ public class Main extends Activity {
     if (screen == HOME) { finish(); return; }
     if (screen == PEOPLE && !typed.isEmpty()) { erase(); return; }
     if (screen == PEOPLE) { open(app); sel = 6; return; }
-    home(screen == EDIT ? apps.get(app)[0] : screen == ADD ? ADD_ROW : "");
+    home(screen == EDIT ? apps.get(app)[0] : screen == ADD ? ADD_ROW : screen == HELPER && !Events.helper(this) ? HELPER_ROW : "");
   }
 
   void action() {
     if (!allowed) return;
     if (screen == HOME) { screen = QUIET; sel = 0; }
+    else if (screen == HELPER && !Events.helper(this)) download();
     else if (screen == EDIT) { if ("test".equals(Player.key)) Player.stop("test"); else Player.play(this, rule, "test"); }
     view.invalidate();
     view.postInvalidateDelayed(80); // the player answers from its own thread
@@ -201,12 +206,19 @@ public class Main extends Activity {
   void ok() {
     if (!allowed) startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
     else if (screen == HOME) open(sel);
+    else if (screen == HELPER) { if (Events.helper(this)) home(Events.ROWS[0][0]); else download(); }
     else if (screen == ADD) add(sel);
     else if (screen == EDIT && sel == 0) toggle(lamp);
     else if (screen == PEOPLE) addPerson(sel);
     else if (screen == EDIT && sel == removeRow()) remove();
     else if (screen == EDIT && sel == 6) choose();
     else change(1);
+  }
+
+  /** The phone hands the link to the Sailfish browser, which saves the file in Downloads. */
+  void download() {
+    try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(HELPER_URL))); }
+    catch (ActivityNotFoundException e) { android.widget.Toast.makeText(this, "No browser found", android.widget.Toast.LENGTH_LONG).show(); }
   }
 
   void toggle(int i) { lamp = i; sel = 0; rule.lamps ^= 1 << i; saved(); }
@@ -330,11 +342,24 @@ public class Main extends Activity {
           float y = 46 + (i - m.top) * 56; int at = i; String pkg = m.apps.get(i)[0];
           tap(0, y, 320, y + 56, () -> m.open(at));
           if (pkg.equals(ADD_ROW)) { row(c, i, y, "Add to list", m.more.size() + " not in the list", 270); continue; }
+          if (pkg.equals(HELPER_ROW)) { row(c, i, y, "Calls, SMS, charging", "Install the helper", 270); continue; }
           Rule r = Rule.load(m, pkg);
           boolean person = Rule.isPerson(pkg); // under their app, a step in
           row(c, i, y, person ? 56 : 36, m.apps.get(i)[1], r.summary(pkg), person ? 176 : 196);
           for (int k = 0; k < 5; k++) { p.setColor(r.has(k) ? COLORS[k] : UNLIT); if (r.has(k) && !r.on) p.setAlpha(90); c.drawCircle(248 + k * 13, y + 28, 4, p); }
         }
+      } else if (m.screen == HELPER && Events.helper(m)) {
+        title = "Calls, SMS, charging"; left = "Back";
+        note(c, 80, "The helper is installed.", "", "Calls, Missed call, SMS, Charging,", "Battery full and Battery low are", "now at the top of the list.", "", "Press OK to see them.");
+        tap(0, 46, 320, H - 44, () -> m.home(Events.ROWS[0][0]));
+      } else if (m.screen == HELPER) {
+        title = "Calls, SMS, charging"; left = "Back"; right = "Download";
+        postInvalidateDelayed(1000); // notices when the helper is installed
+        note(c, 70, "The helper adds lights for calls,", "missed calls, SMS, charging and", "battery. It runs with root rights.", "",
+          "1. Press Download. A white browser", "    page opens: that is normal, the", "    file is downloading.",
+          "2. Wait for File downloaded at the", "    top of the screen and tap it.", "3. Install it. Then close the browser.", "",
+          "Needs internet and Untrusted", "software allowed in Settings.");
+        tap(0, 46, 320, H - 44, m::download);
       } else if (m.screen == ADD) {
         title = "Add to list"; left = "Back";
         if (m.more.isEmpty()) note(c, 80, "Everything is already in the list.");

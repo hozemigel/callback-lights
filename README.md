@@ -82,10 +82,14 @@ If any of that worries you, stop at part 1. The app works without it, apart from
 
 ### Install it
 
-1. Open **Lights** once, so that its folder exists.
-2. Download `lights-helper.rpm` from [Releases](../../releases/latest) and put it on the phone, in Downloads, like the APK.
-3. Open it on the phone and install it. It needs the same **Untrusted software** setting.
-4. Open **Lights**. Calls, Missed call, SMS, Charging, Battery full and Battery low are now at the top. Plug in the charger: the red light should start to fade in and out.
+The easiest way is from the app. It needs internet.
+
+1. Open **Lights**. The first row is **Calls, SMS, charging**. Open it and press **Download**.
+2. A white browser page opens. That is normal: the file is downloading, and the page stays empty.
+3. When **File downloaded** shows at the top of the screen, tap it and install. It needs the same **Untrusted software** setting.
+4. Close the browser and go back to **Lights**. It says **The helper is installed**. Press OK: Calls, Missed call, SMS, Charging, Battery full and Battery low are now at the top. Plug in the charger: the red light should start to fade in and out.
+
+Without internet: download `lights-helper.rpm` from [Releases](../../releases/latest), put it in Downloads on the phone, like the APK, and open it there. Open **Lights** once before, so that its folder exists.
 
 Developer mode should not be needed, but it was on when this was tested. If the file won't open, and you have developer mode, this does the same in the phone's **Terminal** app:
 
@@ -118,7 +122,7 @@ Remove **Lights helper** from the phone's app grid, like any other app. The phon
 
 ## Privacy
 
-The app has no internet permission, so it can't send anything anywhere. Android warns that notification access lets an app read and answer messages. Lights uses only which app a notification came from, its title and chat ID (to tell who wrote), whether it is silent or ongoing, and when it goes away. It does not read the message itself. Recent names are kept in memory only; the name and chat ID are saved only for the people you add, and removing the person deletes them.
+The app has no internet permission, so it can't send anything anywhere. **Download** on the helper page only hands the link to the phone's browser, which fetches the file from GitHub. Android warns that notification access lets an app read and answer messages. Lights uses only which app a notification came from, its title and chat ID (to tell who wrote), whether it is silent or ongoing, and when it goes away. It does not read the message itself. Recent names are kept in memory only; the name and chat ID are saved only for the people you add, and removing the person deletes them.
 
 Contacts are optional. They are used to show you the list and to find out whose number is calling, or which messenger name belongs to the person you picked. If you don't allow them, everything else works.
 
