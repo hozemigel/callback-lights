@@ -18,5 +18,6 @@ javac -encoding UTF-8 -nowarn -Xlint:-options -source 11 -target 11 -classpath "
 # Fixed date and no extra fields, so that the same source always gives the same APK (reproducible builds).
 (cd out && touch -t 198001010000 classes.dex && chmod 644 classes.dex && zip -q -X u.apk classes.dex)
 "$T/zipalign" -f 4 out/u.apk out/a.apk
-"$T/apksigner" sign --ks "$KEYSTORE" --ks-pass env:KEYSTORE_PASS --out out/lights.apk out/a.apk
+# v2/v3 only and the zip left as it is, so that F-Droid can copy this signature onto its own build.
+"$T/apksigner" sign --v1-signing-enabled false --alignment-preserved true --ks "$KEYSTORE" --ks-pass env:KEYSTORE_PASS --out out/lights.apk out/a.apk
 ls -l out/lights.apk
