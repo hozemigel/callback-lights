@@ -30,6 +30,15 @@ wifi() {
   done
   [ "$1" = on ] || tell wifi $want
 }
+# The phone's own blue light for chats, as chosen on the Tweaks page: "on" brings it back,
+# anything else keeps it off (as the rpm left it).
+blue() {
+  case "$(head -c 2 "$A/blue-light" 2>/dev/null)" in on) want=on b=true ;; *) want=off b=false ;; esac
+  dbus-send --system --print-reply --dest=com.nokia.mce /com/nokia/mce/request com.nokia.mce.request.set_config \
+    string:/system/osso/dsm/leds/PatternCommunicationIM variant:boolean:$b > /dev/null &&
+    tell blue $want
+}
+
 # Asks the loop below to apply it again.
 kick() { [ -e /run/callback-lights-wifi ] || : > /run/callback-lights-wifi; }
 
@@ -66,7 +75,7 @@ stats() {
 # Applies the setting when it changes or Wi-Fi changes. Only runs while the phone is awake: sleep
 # does not wake it up.
 watch() {
-  last= asked=
+  last= asked= bluelast=
   # Started unplugged (after a restart, say): counts from now.
   [ -e $U ] || [ "$(cat $B/status)" = Charging ] || [ "$(cat $B/status)" = Full ] || unplugged
   while sleep 3; do
@@ -77,6 +86,8 @@ watch() {
     if [ "$now" != "$last" ] || [ -e /run/callback-lights-wifi ]; then
       rm -f /run/callback-lights-wifi; last=$now; wifi
     fi
+    b=$(stat -c %Y "$A/blue-light" 2> /dev/null)
+    [ "$b" != "$bluelast" ] && { bluelast=$b; [ -n "$b" ] && blue; }
   done
 }
 

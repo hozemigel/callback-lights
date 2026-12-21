@@ -20,14 +20,14 @@ Only an optional extra, the *helper*, runs with root rights. It is one more file
 | Calls and missed calls | – | ✅ |
 | SMS | – | ✅ |
 | Charging, battery full, battery low | – | ✅ |
-| Turns off the phone's own blue light for chat messages | – | ✅ |
+| Turns off the phone's own blue light for chat messages (can be turned back on) | – | ✅ |
 | Battery: how long it lasts, what uses it, temperature | level and draw only | ✅ |
-| Tweaks: IPv6 off on Wi-Fi | – | ✅ |
+| Tweaks: IPv6 off on Wi-Fi, phone's blue light on or off | – | ✅ |
 | **Runs with root rights** | **No** | **Yes** |
 
 Without the helper those six rows simply don't appear in Notifications, and the phone's own lights for them keep working as before.
 
-**A blue light comes on together with your colours?** The phone has a blue light of its own for chat messages, such as WhatsApp. The app can't turn it off without root, so it can mix with your colours or cover them. The helper turns it off.
+**A blue light comes on together with your colours?** The phone has a blue light of its own for chat messages, such as WhatsApp. The app can't turn it off without root, so it can mix with your colours or cover them. The helper turns it off. If you like it, you can turn it back on in Tweaks, Blue light. Blue is still there to pick for any app in Lights.
 
 ## What it does
 
@@ -37,7 +37,7 @@ Without the helper those six rows simply don't appear in Notifications, and the 
 - 5 to 60 seconds, or until you have read the message
 - Quiet hours
 - Battery: level, draw, charging power and temperature; with the helper also how long it lasts and what wakes the phone
-- Tweaks: turn IPv6 off on Wi-Fi, with the helper (see [Battery](#battery))
+- Tweaks: turn IPv6 off on Wi-Fi (see [Battery](#battery)), or bring back the phone's own blue light, with the helper
 - Updates: off unless you turn it on; then it tells you when a new version is out
 - Works entirely from the keypad
 

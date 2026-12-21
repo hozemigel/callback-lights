@@ -140,6 +140,19 @@ public class Main extends Activity {
   /** What the helper last did, so the page can say when it is done. */
   String wifiDone() { return Events.read(new File(Events.dir(this), "wifi")); }
 
+  /** The phone's own blue light for chats: "on", or "off" / "" (the helper turns it off). The helper reads it. */
+  File blueFile() { return new File(getFilesDir(), "blue-light"); }
+  boolean blue() { return "on".equals(Events.read(blueFile())); }
+  void setBlue(boolean on) {
+    try (java.io.FileWriter w = new java.io.FileWriter(blueFile())) { w.write(on ? "on\n" : "off\n"); }
+    catch (java.io.IOException e) { android.widget.Toast.makeText(this, "Could not save", android.widget.Toast.LENGTH_LONG).show(); }
+    view.invalidate();
+  }
+  String blueDone() { return Events.read(new File(Events.dir(this), "blue")); }
+
+  /** Left and right on a Tweaks row. */
+  void tweak() { if (sel == 0) setWifi(!"off".equals(wifi())); else setBlue(!blue()); }
+
   static final File BAT = new File("/sys/class/power_supply/battery");
 
   int milliamps() { try { return Math.abs(Integer.parseInt(Events.read(new File(BAT, "current_now")))) / 1000; } catch (NumberFormatException e) { return 0; } }
@@ -221,7 +234,7 @@ public class Main extends Activity {
 
   // ---- what the keys do ----
 
-  int count() { return screen == MENU ? 5 : screen == UPDATES ? 1 + (busy() ? 0 : downloads().size()) : screen == BATTERY || screen == TWEAKS ? 1 : screen == HOME ? apps.size() : screen == ADD ? more.size() : screen == PEOPLE ? chats.size() : screen == QUIET ? 3 : removeRow() + 1; }
+  int count() { return screen == MENU ? 5 : screen == UPDATES ? 1 + (busy() ? 0 : downloads().size()) : screen == BATTERY ? 1 : screen == TWEAKS ? (Events.helper(this) ? 2 : 1) : screen == HOME ? apps.size() : screen == ADD ? more.size() : screen == PEOPLE ? chats.size() : screen == QUIET ? 3 : removeRow() + 1; }
 
   /** On the page of an app, calls or SMS, row 6 leads to its people. */
   boolean hasPeople() { String k = apps.get(app)[0]; return !Rule.isPerson(k) && (!k.startsWith("@") || k.equals(Events.CALL) || k.equals(Events.MISSED) || k.equals(Events.SMS)); }
@@ -353,7 +366,7 @@ public class Main extends Activity {
     if (locked()) startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
     else if (screen == MENU) openMenu(sel);
     else if (screen == BATTERY) { if (!Events.helper(this)) helperPage(BATTERY); }
-    else if (screen == TWEAKS) { if (Events.helper(this)) setWifi(!"off".equals(wifi())); else helperPage(TWEAKS); }
+    else if (screen == TWEAKS) { if (Events.helper(this)) tweak(); else helperPage(TWEAKS); }
     else if (screen == UPDATES) { if (sel == 0) setUpdates(!updates()); else get(sel - 1); }
     else if (screen == HOME) open(sel);
     else if (screen == HELPER) { if (Events.helper(this)) home(Events.ROWS[0][0]); else download(); }
@@ -384,7 +397,7 @@ public class Main extends Activity {
 
   void change(int d) {
     if (screen == PEOPLE) { letter(d); return; }
-    if (screen == TWEAKS) { if (Events.helper(this)) setWifi(!"off".equals(wifi())); return; }
+    if (screen == TWEAKS) { if (Events.helper(this)) tweak(); return; }
     if (screen == BATTERY) return;
     if (screen == UPDATES) { if (sel == 0) setUpdates(!updates()); return; }
     if (screen == MENU || screen == HELPER || screen == HOME || screen == ADD || screen == EDIT && sel >= 6) return;
@@ -496,8 +509,8 @@ public class Main extends Activity {
         String[][] rows = {
           {"Notifications", m.allowed ? "Colours for each app" : "Needs notification access"},
           {"Battery", Events.read(new File(BAT, "capacity")) + " %, " + (Events.read(new File(BAT, "status")).equals("Charging") ? "charging " + m.charge() : "using " + m.milliamps() + " mA")},
-          {"Tweaks", !helper ? "Needs the helper" : "off".equals(m.wifi()) ? "IPv6 off on Wi-Fi" : "Extra settings for the phone"},
-          {"Helper", helper ? "Installed" : "Stops the blue light. Not installed"},
+          {"Tweaks", !helper ? "Needs the helper" : "IPv6 " + ("off".equals(m.wifi()) ? "off" : "on") + ", blue light " + (m.blue() ? "on" : "off")},
+          {"Helper", helper ? "Installed" : "Calls, SMS, charging. Not installed"},
           {"Updates", m.updatesSummary()}};
         for (int i = 0; i < 5; i++) { float y = 46 + i * 56; int at = i; row(c, i, y, rows[i][0], rows[i][1], 270); tap(0, y, 320, y + 56, () -> m.openMenu(at)); }
         postInvalidateDelayed(helper ? 2000 : 1000); // live battery numbers; notices when the helper is installed
@@ -548,9 +561,13 @@ public class Main extends Activity {
           String w = m.wifi();
           boolean off = "off".equals(w), pending = !w.isEmpty() && !w.equals(m.wifiDone());
           option(c, 0, 46, 56, "IPv6 on Wi-Fi", (off ? "Off" : "On") + (pending ? "..." : ""));
-          note(c, 136, "Some home routers wake the phone", "every few seconds over IPv6. Off", "saves battery then: on one phone", "standby went from 3.5 to 5 days.", "",
+          boolean blue = m.blue(), bluePending = m.blueFile().exists() && !(blue ? "on" : "off").equals(m.blueDone());
+          option(c, 1, 102, 56, "Blue light", (blue ? "On" : "Off") + (bluePending ? "..." : ""));
+          if (m.sel == 0) note(c, 192, "Some home routers wake the phone", "every few seconds over IPv6. Off", "saves battery then: on one phone", "standby went from 3.5 to 5 days.", "",
             "Wi-Fi still works, over IPv4.", "Mobile data is not changed.");
-          if (pending) postInvalidateDelayed(1000);
+          else note(c, 192, "The phone's own blue light for chats.", "The helper turns it off, so it does", "not mix with your colours in Lights.", "",
+            "On: the phone blinks blue as well.", "Blue is still yours to pick for", "any app in Notifications.");
+          if (pending || bluePending) postInvalidateDelayed(1000);
         }
       } else if (m.screen == UPDATES) {
         title = "Updates"; right = m.updates() ? "Check now" : "";
@@ -589,7 +606,7 @@ public class Main extends Activity {
           float y = 46 + (i - m.top) * 56; int at = i; String pkg = m.apps.get(i)[0];
           tap(0, y, 320, y + 56, () -> m.open(at));
           if (pkg.equals(ADD_ROW)) { row(c, i, y, "Add to list", m.more.size() + " not in the list", 270); continue; }
-          if (pkg.equals(HELPER_ROW)) { row(c, i, y, "Blue light, calls, SMS", "Install the helper", 270); continue; }
+          if (pkg.equals(HELPER_ROW)) { row(c, i, y, "Calls, SMS, charging", "Install the helper", 270); continue; }
           Rule r = Rule.load(m, pkg);
           boolean person = Rule.isPerson(pkg); // under their app, a step in
           row(c, i, y, person ? 56 : 36, m.apps.get(i)[1], r.summary(pkg), person ? 176 : 196);
@@ -598,12 +615,12 @@ public class Main extends Activity {
       } else if (m.screen == HELPER && helper) {
         title = "Helper"; right = "Update";
         String hv = m.helperVersion();
-        note(c, 80, "The helper" + (hv.contains(".") ? " " + hv : "") + " is installed.", "", "Calls, Missed call, SMS, Charging,", "Battery full and Battery low are", "at the top of Notifications.", "", "Press OK to see them.", "", "Update downloads the newest helper,", "with the app in it.");
+        note(c, 80, "The helper" + (hv.contains(".") ? " " + hv : "") + " is installed.", "", "Calls, Missed call, SMS, Charging,", "Battery full and Battery low are", "at the top of Notifications.", "", "The phone's own blue light is off.", "Want it back? Tweaks, Blue light.", "", "Update downloads the newest helper,", "with the app in it.");
         tap(0, 46, 320, H - 44, () -> m.home(Events.ROWS[0][0]));
       } else if (m.screen == HELPER) {
         title = "Helper"; right = "Download";
         postInvalidateDelayed(1000); // notices when the helper is installed
-        note(c, 70, "The helper turns off the phone's own", "blue light for chats, and adds calls,", "SMS and charging. It runs as root.", "",
+        note(c, 70, "The helper adds calls, SMS and", "charging, runs as root, and turns off", "the blue light (back on in Tweaks).", "",
           "1. Press Download. A white browser", "    page opens: that is normal, the", "    file is downloading.",
           "2. Wait for File downloaded at the", "    top of the screen and tap it.", "3. Install it. Then close the browser.", "",
           "Needs internet and Untrusted", "software allowed in Settings.", "It also makes Battery and Tweaks work.");

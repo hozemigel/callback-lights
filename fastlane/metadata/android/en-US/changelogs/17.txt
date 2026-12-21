@@ -1,0 +1,1 @@
+Tweaks: the phone's own blue light for chats can be turned back on. The helper page explains it.
