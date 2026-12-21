@@ -97,6 +97,8 @@ stats() {
 # does not wake it up.
 watch() {
   last= asked= bluelast= soundlast=start
+  # Early after a restart the battery reads -1 for a while: wait for it, a minute at most.
+  i=0; while [ "$(cat $B/capacity)" -lt 0 ] 2> /dev/null && [ $i -lt 20 ]; do sleep 3; i=$((i + 1)); done
   # Started unplugged (after a restart, say): counts from now.
   plugged=$(charging)
   [ -e $U ] || [ $plugged = yes ] || unplugged
