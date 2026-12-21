@@ -93,11 +93,13 @@ public class Main extends Activity {
   boolean appOld() { return updates() && newer(latest(), version()); }
   boolean helperOld() { return updates() && Events.helper(this) && newer(latest(), helperVersion()); }
 
-  /** What can be downloaded on the Updates page: name, link. */
+  /** What can be downloaded on the Updates page: name, link, what it says under it.
+   *  With the helper one file is enough: the helper carries the app of the same version. */
   List<String[]> downloads() {
     List<String[]> l = new ArrayList<>();
-    if (appOld()) l.add(new String[]{"Lights " + latest(), APP_URL});
-    if (helperOld()) l.add(new String[]{"Helper " + latest(), HELPER_URL});
+    if (helperOld()) l.add(new String[]{"Lights " + latest() + " is out", HELPER_URL, "Press OK to download app and helper"});
+    else if (appOld()) l.add(new String[]{"Lights " + latest() + " is out", APP_URL, "Press OK to download"});
+    if (!l.isEmpty()) l.add(new String[]{"Separate files", LATEST, "Not recommended. Opens GitHub"});
     return l;
   }
 
@@ -116,7 +118,7 @@ public class Main extends Activity {
     if (!updates()) return "Off. Lights stays offline";
     if (checking) return "Checking...";
     List<String[]> d = downloads();
-    if (!d.isEmpty()) return d.get(0)[0] + " is out";
+    if (!d.isEmpty()) return d.get(0)[0];
     if (latest().isEmpty()) return up().getBoolean("failed", false) ? "Could not check" : "On";
     return "Up to date";
   }
@@ -554,14 +556,14 @@ public class Main extends Activity {
         float y = 102;
         for (int i = 0; i < dl.size(); i++, y += 56) {
           int at = i;
-          row(c, i + 1, y, dl.get(i)[0] + " is out", "Press OK to download", 270);
+          row(c, i + 1, y, dl.get(i)[0], dl.get(i)[2], 270);
           tap(0, y, 320, y + 56, () -> m.get(at));
         }
         List<String> lines = new ArrayList<>();
         if (m.updates()) {
           if (m.checking) lines.add("Checking...");
           else if (!dl.isEmpty()) lines.add("Then tap the file to install it.");
-          else if (!m.latest().isEmpty()) lines.add("Up to date: " + m.latest() + " is the newest.");
+          else if (!m.latest().isEmpty()) lines.add("Up to date.");
           else if (m.up().getBoolean("failed", false)) lines.add("Could not check. Is there internet?");
           lines.add("");
         }
@@ -585,7 +587,7 @@ public class Main extends Activity {
       } else if (m.screen == HELPER && helper) {
         title = "Helper"; right = "Update";
         String hv = m.helperVersion();
-        note(c, 80, "The helper" + (hv.contains(".") ? " " + hv : "") + " is installed.", "", "Calls, Missed call, SMS, Charging,", "Battery full and Battery low are", "at the top of Notifications.", "", "Press OK to see them.", "", "Update downloads the newest helper.");
+        note(c, 80, "The helper" + (hv.contains(".") ? " " + hv : "") + " is installed.", "", "Calls, Missed call, SMS, Charging,", "Battery full and Battery low are", "at the top of Notifications.", "", "Press OK to see them.", "", "Update downloads the newest helper,", "with the app in it.");
         tap(0, 46, 320, H - 44, () -> m.home(Events.ROWS[0][0]));
       } else if (m.screen == HELPER) {
         title = "Helper"; right = "Download";

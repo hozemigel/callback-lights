@@ -1,0 +1,1 @@
+With the helper, one file now updates both: the helper carries the app of the same version. Updates offers that one file, and the separate files on GitHub.

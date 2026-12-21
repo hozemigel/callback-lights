@@ -115,9 +115,9 @@ devel-su rpm -U lights-helper.rpm
 
 ### Update it
 
-Install the new `lights.apk`, then open **Helper** in Lights and press **Update**: it downloads the newest helper, which you install over the old one. Your settings stay. A helper from version 1.6 is replaced too.
+Open **Helper** in Lights and press **Update**: it downloads the newest `lights-helper.rpm`. Tap it to install. Since 1.9.4 it carries the app too, so this one file updates both. Your settings stay. A helper from version 1.6 is replaced too.
 
-With **Updates** turned on, Lights tells you when a new app or helper is out. Press OK on it to download, then tap the file to install it.
+With **Updates** turned on, Lights tells you when a new version is out. Press OK on it to download, then tap the file to install it.
 
 ### Remove it
 
@@ -168,7 +168,7 @@ You need a JDK and the Android SDK with build-tools 36.0.0 and platform android-
 
 The result is `out/lights.apk`, signed with a throwaway test key unless you set `KEYSTORE` and `KEYSTORE_PASS`. Android won't install it over a release signed with another key.
 
-`helper/build.sh` makes `out/lights-helper.rpm`. It needs Docker.
+`helper/build.sh` makes `out/lights-helper.rpm`, with `out/lights.apk` inside, so build the app first. It needs Docker.
 
 `PHONE=<ip> dev/install.sh` installs the app and the helper over SSH. It needs root login by key.
 
