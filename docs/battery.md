@@ -15,10 +15,12 @@ Does Lights drain the battery? Short answer: no, not in a way you can measure.
 
 | Part | Time | Battery | Average draw |
 |---|---|---|---|
-| Phone in use | 17:13 to 22:24 | 79 % to 70 % | about 51 mA |
-| Night, idle | 22:24 to 03:02 | 70 % to 68 % | about 13 mA |
-| Morning, idle | 03:02 to 10:01 | 68 % to 59 % | about 38 mA |
-| Whole test | 16 h 48 min | 79 % to 59 % | about 35 mA, 1.2 % an hour |
+| Phone in use | 17:13 to 22:24 | 79 % to 70 % | about 32 mA |
+| Night, idle | 22:24 to 03:02 | 70 % to 68 % | about 8 mA |
+| Morning, idle | 03:02 to 10:01 | 68 % to 59 % | about 24 mA |
+| Whole test | 16 h 48 min | 79 % to 59 % | about 22 mA, 1.2 % an hour |
+
+The battery has 1850 mAh. The phone reports 2946 mAh, but its numbers are only the percentage times 2946, so the mA here are worked out from the percentage and 1850 mAh.
 
 CPU time used during the whole test:
 
@@ -34,8 +36,21 @@ Together, Lights used about 0.16 % of all the CPU time the phone used.
 
 - Lights itself costs next to nothing. Most of the time it sleeps and waits for a notification.
 - Left alone at night, the phone used about 1 % an hour.
-- From about 3:00 the phone started to wake up much more often (about 12 times a minute instead of less than once), and the draw went up about three times. Lights did not cause this: its CPU time stayed the same. Something else on the phone did.
+- From about 3:00 the phone started to wake up much more often (about 12 times a minute instead of less than once), and the draw went up about three times. Lights did not cause this: its CPU time stayed the same. It was the home router, see below.
 - Around 19:30 the system closed the app once. It started again by itself and kept working, as it should.
+
+## The router and IPv6
+
+The wake-ups from 3:00 came from the home router. It sent an IPv6 check (a neighbour probe) to the phone every 5 seconds, and every one woke it. Two more idle tests, on 20 and 21 Dec, no SIM card, Wi-Fi on, Lights and the helper running:
+
+| | Time | Average draw | Battery | Awake | Full battery lasts |
+|---|---|---|---|---|---|
+| IPv6 off on Wi-Fi | 5 h, by day | about 14 mA | 0.8 % an hour | 1 % of the time | about 5 days |
+| IPv6 on | 8 h, at night | about 23 mA | 1.2 % an hour | 18 % of the time | about 3.5 days |
+
+With IPv6 on, the phone woke about 12 times a minute all night. With it off, it slept. Lights 1.9 has a setting for this: **Battery**, **IPv6 on Wi-Fi**, **Off**. It needs the helper.
+
+Not every router does this. A test with flight mode on was disturbed by use of the phone and is left out.
 
 ## Run it yourself
 

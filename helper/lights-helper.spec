@@ -16,6 +16,8 @@ the phone's own light patterns for them. Removing it brings those patterns back.
 %install
 install -Dm755 %{src}/callback-lights %{buildroot}/usr/libexec/callback-lights
 install -Dm644 %{src}/callback-lights.service %{buildroot}/usr/lib/systemd/system/callback-lights.service
+install -Dm644 %{src}/callback-lights-wifi.service %{buildroot}/usr/lib/systemd/system/callback-lights-wifi.service
+install -Dm644 %{src}/callback-lights-wifi.path %{buildroot}/usr/lib/systemd/system/callback-lights-wifi.path
 install -Dm644 %{src}/lights-helper.desktop %{buildroot}/usr/share/applications/lights-helper.desktop
 for s in 86 108 128 172; do install -Dm644 %{src}/icons/$s.png %{buildroot}/usr/share/icons/hicolor/${s}x$s/apps/lights-helper-gear.png; done
 
@@ -26,13 +28,14 @@ for s in 86 108 128 172; do install -Dm644 %{src}/icons/$s.png %{buildroot}/usr/
 # The helper of 1.6 and 1.7 was installed by hand, in other places.
 rm -f /usr/local/bin/callback-lights /etc/systemd/system/callback-lights.service /etc/systemd/system/multi-user.target.wants/callback-lights.service
 systemctl daemon-reload || :
-systemctl enable callback-lights || :
-systemctl restart callback-lights || :
+systemctl enable callback-lights callback-lights-wifi.path || :
+systemctl restart callback-lights callback-lights-wifi.path || :
 %patterns false
 
 %preun
 if [ "$1" = 0 ]; then
-  systemctl disable --now callback-lights || :
+  systemctl disable --now callback-lights callback-lights-wifi.path || :
+  /bin/sh /usr/libexec/callback-lights wifi on || :
   rm -f /home/.appsupport/instance/defaultuser/data/data/app.callback.lights/files/events/helper
   %patterns true
 fi
@@ -43,5 +46,7 @@ systemctl daemon-reload || :
 %files
 /usr/libexec/callback-lights
 /usr/lib/systemd/system/callback-lights.service
+/usr/lib/systemd/system/callback-lights-wifi.service
+/usr/lib/systemd/system/callback-lights-wifi.path
 /usr/share/applications/lights-helper.desktop
 /usr/share/icons/hicolor/*/apps/lights-helper-gear.png

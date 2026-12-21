@@ -8,10 +8,11 @@ import android.graphics.*;
 import android.os.*;
 import android.provider.Settings;
 import android.view.*;
+import java.io.File;
 import java.util.*;
 
 public class Main extends Activity {
-  static final int HOME = 0, EDIT = 1, QUIET = 2, ADD = 3, PEOPLE = 4, HELPER = 5;
+  static final int HOME = 0, EDIT = 1, QUIET = 2, ADD = 3, PEOPLE = 4, HELPER = 5, MENU = 6, BATTERY = 7;
   static final String ADD_ROW = "+", HELPER_ROW = "!";
   static final String HELPER_URL = "https://github.com/hozemigel/callback-lights/releases/latest/download/lights-helper.rpm";
   static final int WHITE = 0xffffffff, GREY = 0xffbababa, TEAL = 0xff8fcdd2, UNLIT = 0xff343a3d;
@@ -29,7 +30,7 @@ public class Main extends Activity {
   static final int AGAIN = 1000;
   int lastKey = -1, presses;
   long pressed;
-  int screen, app, sel, top, lamp;
+  int screen = MENU, app, sel, top, lamp, helperFrom = MENU;
   Rule rule = new Rule();
   boolean allowed;
   Screen view;
@@ -38,6 +39,7 @@ public class Main extends Activity {
     super.onCreate(b);
     view = new Screen(this);
     view.setFocusable(true);
+    view.setFocusableInTouchMode(true); // or Android uses the first arrow key only to leave touch mode
     view.setDefaultFocusHighlightEnabled(false);
     setContentView(view);
     view.requestFocus();
@@ -50,6 +52,20 @@ public class Main extends Activity {
     if (screen == HOME) loadApps();
     view.invalidate();
   }
+
+  /** Only the notification part needs notification access. */
+  boolean locked() { return !allowed && screen != MENU && screen != BATTERY && screen != HELPER; }
+
+  /** IPv6 on Wi-Fi as chosen here: "off", "on", or "" when never touched. The helper reads it. */
+  File wifiFile() { return new File(getFilesDir(), "wifi-ipv6"); }
+  String wifi() { return Events.read(wifiFile()); }
+  void setWifi(boolean off) {
+    try (java.io.FileWriter w = new java.io.FileWriter(wifiFile())) { w.write(off ? "off\n" : "on\n"); }
+    catch (java.io.IOException e) { android.widget.Toast.makeText(this, "Could not save", android.widget.Toast.LENGTH_LONG).show(); }
+    view.invalidate();
+  }
+  /** What the helper last did, so the page can say when it is done. */
+  String wifiDone() { return Events.read(new File(Events.dir(this), "wifi")); }
 
   @Override protected void onPause() { super.onPause(); Player.stop("test"); }
 
@@ -94,7 +110,7 @@ public class Main extends Activity {
 
   // ---- what the keys do ----
 
-  int count() { return screen == HOME ? apps.size() : screen == ADD ? more.size() : screen == PEOPLE ? chats.size() : screen == QUIET ? 3 : removeRow() + 1; }
+  int count() { return screen == MENU ? 3 : screen == BATTERY ? 1 : screen == HOME ? apps.size() : screen == ADD ? more.size() : screen == PEOPLE ? chats.size() : screen == QUIET ? 3 : removeRow() + 1; }
 
   /** On the page of an app, calls or SMS, row 6 leads to its people. */
   boolean hasPeople() { String k = apps.get(app)[0]; return !Rule.isPerson(k) && (!k.startsWith("@") || k.equals(Events.CALL) || k.equals(Events.MISSED) || k.equals(Events.SMS)); }
@@ -183,28 +199,44 @@ public class Main extends Activity {
 
   void open(int i) {
     if (apps.get(i)[0].equals(ADD_ROW)) { screen = ADD; sel = 0; view.invalidate(); return; }
-    if (apps.get(i)[0].equals(HELPER_ROW)) { screen = HELPER; sel = 0; view.invalidate(); return; }
+    if (apps.get(i)[0].equals(HELPER_ROW)) { helperPage(HOME); return; }
     app = i; rule = Rule.load(this, apps.get(i)[0]); screen = EDIT; sel = 0; lamp = rule.lamps == 0 ? 0 : Integer.numberOfTrailingZeros(rule.lamps); view.invalidate(); }
+
+  void helperPage(int from) { helperFrom = from; screen = HELPER; sel = 0; view.invalidate(); }
+
+  void menu(int row) { screen = MENU; sel = row; view.invalidate(); }
+
+  void openMenu(int row) {
+    if (row == 0) home("");
+    else if (row == 1) { screen = BATTERY; sel = 0; view.invalidate(); }
+    else helperPage(MENU);
+  }
 
   void back() {
     Player.stop("test");
-    if (screen == HOME) { finish(); return; }
+    if (screen == MENU) { finish(); return; }
+    if (screen == HOME) { menu(0); return; }
+    if (screen == BATTERY) { menu(1); return; }
+    if (screen == HELPER && helperFrom == MENU) { menu(2); return; }
+    if (screen == HELPER && helperFrom == BATTERY) { screen = BATTERY; sel = 0; view.invalidate(); return; }
     if (screen == PEOPLE && !typed.isEmpty()) { erase(); return; }
     if (screen == PEOPLE) { open(app); sel = 6; return; }
     home(screen == EDIT ? apps.get(app)[0] : screen == ADD ? ADD_ROW : screen == HELPER && !Events.helper(this) ? HELPER_ROW : "");
   }
 
   void action() {
-    if (!allowed) return;
-    if (screen == HOME) { screen = QUIET; sel = 0; }
-    else if (screen == HELPER && !Events.helper(this)) download();
+    if (locked()) return;
+    if (screen == HELPER) download();
+    else if (screen == HOME) { screen = QUIET; sel = 0; }
     else if (screen == EDIT) { if ("test".equals(Player.key)) Player.stop("test"); else Player.play(this, rule, "test"); }
     view.invalidate();
     view.postInvalidateDelayed(80); // the player answers from its own thread
   }
 
   void ok() {
-    if (!allowed) startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+    if (locked()) startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+    else if (screen == MENU) openMenu(sel);
+    else if (screen == BATTERY) { if (Events.helper(this)) setWifi(!"off".equals(wifi())); else helperPage(BATTERY); }
     else if (screen == HOME) open(sel);
     else if (screen == HELPER) { if (Events.helper(this)) home(Events.ROWS[0][0]); else download(); }
     else if (screen == ADD) add(sel);
@@ -230,7 +262,8 @@ public class Main extends Activity {
 
   void change(int d) {
     if (screen == PEOPLE) { letter(d); return; }
-    if (screen == HOME || screen == ADD || screen == EDIT && sel >= 6) return;
+    if (screen == BATTERY) { if (Events.helper(this)) setWifi(!"off".equals(wifi())); return; }
+    if (screen == MENU || screen == HELPER || screen == HOME || screen == ADD || screen == EDIT && sel >= 6) return;
     if (screen == QUIET) {
       SharedPreferences p = Rule.prefs(this);
       if (sel == 0) p.edit().putBoolean("quiet", !p.getBoolean("quiet", true)).apply();
@@ -251,7 +284,7 @@ public class Main extends Activity {
   @Override public boolean dispatchKeyEvent(KeyEvent e) {
     int k = e.getKeyCode();
     boolean down = e.getAction() == KeyEvent.ACTION_DOWN, first = down && e.getRepeatCount() == 0;
-    if (screen == PEOPLE && allowed) {
+    if (screen == PEOPLE && !locked()) {
       int ch = Character.toLowerCase(e.getUnicodeChar());
       if (k >= KeyEvent.KEYCODE_0 && k <= KeyEvent.KEYCODE_9) { if (first) press(k - KeyEvent.KEYCODE_0, e.getEventTime()); return true; }
       if (Character.isLetterOrDigit(ch)) { if (first) { lastKey = -1; type(typed + (char) ch); } return true; }
@@ -263,10 +296,10 @@ public class Main extends Activity {
       case KeyEvent.KEYCODE_MENU: if (first) action(); return true;
       case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: if (first) ok(); return true;
       case KeyEvent.KEYCODE_DPAD_UP: case KeyEvent.KEYCODE_DPAD_DOWN:
-        if (down && allowed) { int n = Math.max(1, count()); sel = (sel + (k == KeyEvent.KEYCODE_DPAD_UP ? n - 1 : 1)) % n; view.invalidate(); }
+        if (down && !locked()) { int n = Math.max(1, count()); sel = (sel + (k == KeyEvent.KEYCODE_DPAD_UP ? n - 1 : 1)) % n; view.invalidate(); }
         return true;
-      case KeyEvent.KEYCODE_DPAD_LEFT: if (down && allowed) change(-1); return true;
-      case KeyEvent.KEYCODE_DPAD_RIGHT: if (down && allowed) change(1); return true;
+      case KeyEvent.KEYCODE_DPAD_LEFT: if (down && !locked()) change(-1); return true;
+      case KeyEvent.KEYCODE_DPAD_RIGHT: if (down && !locked()) change(1); return true;
     }
     return super.dispatchKeyEvent(e);
   }
@@ -332,8 +365,33 @@ public class Main extends Activity {
     @Override protected void onDraw(Canvas c) {
       float d = getWidth() / 320f;
       H = getHeight() / d; c.scale(d, d); c.drawColor(0xff101315); taps.clear();
-      String title = "Lights", left = "Exit", right = "";
-      if (!m.allowed) {
+      String title = "Notifications", left = "Back", right = "";
+      boolean helper = Events.helper(m);
+      if (m.screen == MENU) {
+        title = "Lights"; left = "Exit";
+        String w = m.wifi();
+        String[][] rows = {
+          {"Notifications", m.allowed ? "Colours for each app" : "Needs notification access"},
+          {"Battery", !helper ? "Needs the helper" : "off".equals(w) ? "IPv6 off on Wi-Fi" : "IPv6 on Wi-Fi as usual"},
+          {"Helper", helper ? "Installed" : "Calls, SMS, charging. Not installed"}};
+        for (int i = 0; i < 3; i++) { float y = 46 + i * 56; int at = i; row(c, i, y, rows[i][0], rows[i][1], 270); tap(0, y, 320, y + 56, () -> m.openMenu(at)); }
+        if (!helper) postInvalidateDelayed(1000); // notices when the helper is installed
+      } else if (m.screen == BATTERY && !helper) {
+        title = "Battery";
+        note(c, 80, "Battery settings need the helper,", "because they change settings on the", "Sailfish side of the phone.", "", "Press OK to install it.");
+        tap(0, 46, 320, H - 44, () -> m.helperPage(BATTERY));
+      } else if (m.screen == BATTERY) {
+        title = "Battery";
+        String w = m.wifi(), done = m.wifiDone();
+        boolean off = "off".equals(w);
+        option(c, 0, 46, 56, "IPv6 on Wi-Fi", off ? "Off" : "On");
+        note(c, 136, "Some home routers wake the phone", "every few seconds over IPv6. Then", "Off saves battery: on one phone", "standby went from 3.5 to 5 days.", "",
+          "Wi-Fi still works, over IPv4.", "Mobile data is not changed.");
+        if (!w.isEmpty() && !w.equals(done)) {
+          note(c, 312, "Changing it...", "If this stays, update the helper.");
+          postInvalidateDelayed(1000);
+        } else if (!w.isEmpty()) note(c, 312, off ? "Done: off on every Wi-Fi you use." : "Done: back as it was.");
+      } else if (m.locked()) {
         note(c, 80, "To light up when a message comes,", "Lights has to see notifications.", "", "Press OK and turn on Lights", "in the list.");
         tap(0, 46, 320, H - 44, m::ok);
       } else if (m.screen == HOME) {
@@ -348,20 +406,20 @@ public class Main extends Activity {
           row(c, i, y, person ? 56 : 36, m.apps.get(i)[1], r.summary(pkg), person ? 176 : 196);
           for (int k = 0; k < 5; k++) { p.setColor(r.has(k) ? COLORS[k] : UNLIT); if (r.has(k) && !r.on) p.setAlpha(90); c.drawCircle(248 + k * 13, y + 28, 4, p); }
         }
-      } else if (m.screen == HELPER && Events.helper(m)) {
-        title = "Calls, SMS, charging"; left = "Back";
-        note(c, 80, "The helper is installed.", "", "Calls, Missed call, SMS, Charging,", "Battery full and Battery low are", "now at the top of the list.", "", "Press OK to see them.");
+      } else if (m.screen == HELPER && helper) {
+        title = "Helper"; right = "Update";
+        note(c, 80, "The helper is installed.", "", "Calls, Missed call, SMS, Charging,", "Battery full and Battery low are", "at the top of Notifications.", "", "Press OK to see them.", "", "Update downloads the newest helper.");
         tap(0, 46, 320, H - 44, () -> m.home(Events.ROWS[0][0]));
       } else if (m.screen == HELPER) {
-        title = "Calls, SMS, charging"; left = "Back"; right = "Download";
+        title = "Helper"; right = "Download";
         postInvalidateDelayed(1000); // notices when the helper is installed
         note(c, 70, "The helper adds lights for calls,", "missed calls, SMS, charging and", "battery. It runs with root rights.", "",
           "1. Press Download. A white browser", "    page opens: that is normal, the", "    file is downloading.",
           "2. Wait for File downloaded at the", "    top of the screen and tap it.", "3. Install it. Then close the browser.", "",
-          "Needs internet and Untrusted", "software allowed in Settings.");
+          "Needs internet and Untrusted", "software allowed in Settings.", "It also makes the Battery settings work.");
         tap(0, 46, 320, H - 44, m::download);
       } else if (m.screen == ADD) {
-        title = "Add to list"; left = "Back";
+        title = "Add to list";
         if (m.more.isEmpty()) note(c, 80, "Everything is already in the list.");
         for (int end = scroll(m.more.size()), i = m.top; i < end; i++) {
           float y = 46 + (i - m.top) * 56; int at = i;
@@ -380,7 +438,7 @@ public class Main extends Activity {
         }
       } else if (m.screen == EDIT) {
         boolean test = "test".equals(Player.key);
-        title = m.apps.get(m.app)[1]; left = "Back"; right = test ? "Stop" : "Test";
+        title = m.apps.get(m.app)[1]; right = test ? "Stop" : "Test";
         for (int i = 0; i < 5; i++) {
           float x = 44 + i * 58; int at = i; boolean lit = m.rule.has(i), here = m.sel == 0 && m.lamp == i;
           // Every light keeps its own colour: faint when off, full when on or under the cursor.
@@ -411,7 +469,7 @@ public class Main extends Activity {
         if (!Player.reachable()) title = "Lights can't be reached";
       } else {
         SharedPreferences s = Rule.prefs(m);
-        title = "Quiet hours"; left = "Back";
+        title = "Quiet hours";
         option(c, 0, 46, 56, "Quiet hours", s.getBoolean("quiet", true) ? "On" : "Off");
         option(c, 1, 102, 56, "From", String.format("%02d:00", s.getInt("from", 23)));
         option(c, 2, 158, 56, "To", String.format("%02d:00", s.getInt("to", 7)));

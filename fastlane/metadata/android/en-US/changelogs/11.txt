@@ -1,0 +1,7 @@
+Lights now starts with three rows: Notifications, Battery and Helper.
+
+Battery: turn IPv6 off on Wi-Fi. Some home routers wake the phone every few seconds over IPv6; on one phone standby went from 3.5 to 5 days. Needs the helper.
+
+Helper: install or update the helper in one place.
+
+The first arrow key press now works when the app opens.

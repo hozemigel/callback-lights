@@ -19,9 +19,10 @@ Only an optional extra, the *helper*, runs with root rights. It is one more file
 | SMS | – | ✅ |
 | Charging, battery full, battery low | – | ✅ |
 | Turns off the phone's own blue light for chat messages | – | ✅ |
+| Battery: IPv6 off on Wi-Fi | – | ✅ |
 | **Runs with root rights** | **No** | **Yes** |
 
-Without the helper those six rows simply don't appear, and the phone's own lights for them keep working as before.
+Without the helper those six rows simply don't appear in Notifications, and the phone's own lights for them keep working as before.
 
 **The phone's own blue light.** The phone has a blue light of its own for chat messages, such as WhatsApp. The app can't turn it off without root, so it can mix with your colours or cover them. The helper turns it off.
 
@@ -32,6 +33,7 @@ Without the helper those six rows simply don't appear, and the phone's own light
 - Steady, blink, fade or chase, with speed and brightness
 - 5 to 60 seconds, or until you have read the message
 - Quiet hours
+- Battery: turn IPv6 off on Wi-Fi, with the helper (see [Battery](#battery))
 - Works entirely from the keypad
 
 Unofficial. Not made or endorsed by Commodore or Jolla.
@@ -59,7 +61,7 @@ There are two files. Most people need only the first.
 
 1. Download `lights.apk` from [Releases](../../releases/latest) and put it on the phone, for example in Downloads over USB.
 2. Open it on the phone and install it. If the phone refuses, look for **Untrusted software** in Settings and allow it.
-3. Open **Lights** and press OK. Choose **Lights** in the list, turn access on and choose **Allow**.
+3. Open **Lights**. It starts with three rows: **Notifications**, **Battery** and **Helper**. Open **Notifications** and press OK. Choose **Lights** in the list, turn access on and choose **Allow**.
 4. Pick an app, pick its colours, and try them with **Test**.
 
 **For one person:** open the app in the list (or Calls, Missed call or SMS, with the helper), choose **Add a person**, allow contacts and pick who it is. Type the name on the keypad to search, as in an old text message (6 is M, 6 twice is N), or use left and right to jump from letter to letter. They start with the lights of that row, and then you change the colours. Everyone else keeps the usual ones. Groups, and people who are not in your contacts, are offered once they have written to you.
@@ -84,10 +86,10 @@ If any of that worries you, stop at part 1. The app works without it, apart from
 
 The easiest way is from the app. It needs internet.
 
-1. Open **Lights**. The first row is **Calls, SMS, charging**. Open it and press **Download**.
+1. Open **Lights** and choose **Helper**, then press **Download**.
 2. A white browser page opens. That is normal: the file is downloading, and the page stays empty.
 3. When **File downloaded** shows at the top of the screen, tap it and install. It needs the same **Untrusted software** setting.
-4. Close the browser and go back to **Lights**. It says **The helper is installed**. Press OK: Calls, Missed call, SMS, Charging, Battery full and Battery low are now at the top. Plug in the charger: the red light should start to fade in and out.
+4. Close the browser and go back to **Lights**. It says **The helper is installed**. Press OK: Calls, Missed call, SMS, Charging, Battery full and Battery low are now at the top of Notifications. Plug in the charger: the red light should start to fade in and out.
 
 Without internet: download `lights-helper.rpm` from [Releases](../../releases/latest), put it in Downloads on the phone, like the APK, and open it there. Open **Lights** once before, so that its folder exists.
 
@@ -108,7 +110,7 @@ devel-su rpm -U lights-helper.rpm
 
 ### Update it
 
-Install the new `lights.apk` and the new `lights-helper.rpm` over the old ones. Your settings stay. A helper from version 1.6 is replaced too.
+Install the new `lights.apk`, then open **Helper** in Lights and press **Update**: it downloads the newest helper, which you install over the old one. Your settings stay. A helper from version 1.6 is replaced too.
 
 ### Remove it
 
@@ -116,9 +118,20 @@ Remove **Lights helper** from the phone's app grid, like any other app. The phon
 
 ### What it changes
 
-- adds `/usr/libexec/callback-lights`, a short shell script, and a service that starts it with the phone
+- adds `/usr/libexec/callback-lights`, a short shell script, a service that starts it with the phone, and one that applies the Battery setting when you change it
 - adds the **Lights helper** icon, which is there only so that you can remove the helper
 - switches off seven of the phone's own light patterns (incoming call, missed call, SMS, chat message, charging, battery full, battery low), so the two don't fight over the lights
+- only if you choose it on the Battery page: turns IPv6 off for your Wi-Fi networks. Removing the helper turns it back on for the networks in range
+
+## Battery
+
+Some home routers check on every phone over IPv6 every few seconds. Each check wakes the phone up, so it never really sleeps. On the phone this was made on, the router woke it about 12 times a minute, and the battery lasted about 3.5 days in standby instead of about 5. See the [battery test](docs/battery.md).
+
+**Battery** in Lights has one setting for this: **IPv6 on Wi-Fi**. Set it to **Off** and the helper turns IPv6 off for every Wi-Fi network you use, now and when you join a new one. Wi-Fi keeps working over IPv4, which every home network has. Mobile data is not changed, because some operators work only over IPv6. Set it back to **On** to undo it.
+
+It needs the helper. If your router does not do this, Off changes nothing, so you can just leave it On.
+
+More battery settings will come here.
 
 ## Privacy
 

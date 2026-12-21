@@ -2,7 +2,8 @@
 # Tells the Lights app (Android side) about calls, SMS and charging, which Android
 # does not see on this phone. For a call or an SMS the number is passed on too, so that a
 # person can have lights of their own. The text of an SMS never is.
-D=/home/.appsupport/instance/defaultuser/data/data/app.callback.lights/files/events
+A=/home/.appsupport/instance/defaultuser/data/data/app.callback.lights/files
+D=$A/events
 umask 022
 set -C # never write through something that is already there, such as a link: this runs as root
 
@@ -12,6 +13,23 @@ tell() {
   [ -e "$D/helper" ] || put helper 1 # tells the app that the helper is here, also when the app came later
   put "$1" "$2"
 }
+
+# IPv6 on Wi-Fi, as chosen on the Battery page of the app: "off" or "on". Without a choice nothing
+# is touched. Only off and auto are switched, so a network set up by hand stays as it is.
+# "wifi on" puts it back, for when the helper is removed.
+wifi() {
+  want=$(head -c 4 "$A/wifi-ipv6" 2>/dev/null)
+  case "$want" in off*) want=off ;; on*) want=on ;; *) return 0 ;; esac
+  [ "$1" = on ] && { [ "$want" = off ] || return 0; want=on; }
+  if [ $want = off ]; then from=auto to=off; else from=off to=auto; fi
+  for s in $(gdbus call --system --dest net.connman --object-path / --method net.connman.Manager.GetServices | grep -o "/net/connman/service/wifi_[0-9a-z_]*"); do
+    gdbus call --system --dest net.connman --object-path "$s" --method net.connman.Service.GetProperties | grep -q "'IPv6.Configuration': <{'Method': <'$from'>" &&
+      gdbus call --system --dest net.connman --object-path "$s" --method net.connman.Service.SetProperty IPv6.Configuration "<{'Method': <'$to'>}>" > /dev/null
+  done
+  [ "$1" = on ] || tell wifi $want
+}
+# Done by systemd, one at a time.
+kick() { systemctl --no-block start callback-lights-wifi.service 2> /dev/null; }
 
 parse() {
   tell helper 1
@@ -28,6 +46,8 @@ parse() {
       *member=req_led_pattern_deactivate*) what=off ;;
       *interface=org.ofono.MessageManager*member=IncomingMessage*) what=; want=sender; tell sms "$(date +%s)" ;;
       *interface=org.ofono.VoiceCallManager*member=CallAdded*) what=; want=caller; tell caller "" ;;
+      # Wi-Fi joined or lost: a new network gets the IPv6 setting too.
+      *interface=net.connman.Manager*member=PropertyChanged*) what=; kick ;;
       signal*|method*) what= ;;
       'string "LineIdentification"'|'string "Sender"') next=$want; what= ;;
       variant*string*)
@@ -48,8 +68,11 @@ parse() {
 }
 
 [ "$1" = parse ] && { parse; exit; }
+[ "$1" = wifi ] && { wifi "$2"; exit; }
+kick
 S="type='signal',interface='com.nokia.mce.signal',member="
 R="type='method_call',interface='com.nokia.mce.request',member="
 dbus-monitor --system "${R}'req_led_pattern_activate'" "${R}'req_led_pattern_deactivate'" "${S}'sig_call_state_ind'" "${S}'charger_state_ind'" "${S}'battery_status_ind'" "${S}'tklock_mode_ind'" \
   "type='signal',interface='org.ofono.MessageManager',member='IncomingMessage'" \
-  "type='signal',interface='org.ofono.VoiceCallManager',member='CallAdded'" | parse
+  "type='signal',interface='org.ofono.VoiceCallManager',member='CallAdded'" \
+  "type='signal',interface='net.connman.Manager',member='PropertyChanged'" | parse
