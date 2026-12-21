@@ -98,6 +98,9 @@ public class Main extends Activity {
     return v;
   }
 
+  /** Battery temperature in °C, or -99 when the phone does not say. */
+  int temperature() { try { return Math.round(Integer.parseInt(Events.read(new File(BAT, "temp"))) / 10f); } catch (NumberFormatException e) { return -99; } }
+
   String version() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (PackageManager.NameNotFoundException e) { return ""; } }
 
   static String duration(int s) { int h = s / 3600, m = s / 60 % 60; return h > 0 ? h + " h " + m + " min" : m + " min"; }
@@ -422,7 +425,10 @@ public class Main extends Activity {
         String st = Events.read(new File(BAT, "status"));
         boolean charging = st.equals("Charging") || st.equals("Full");
         text(c, Events.read(new File(BAT, "capacity")) + " %", 16, 86, 34, WHITE, Paint.Align.LEFT, 140);
-        text(c, st.equals("Full") ? "Full" : charging ? "Charging " + m.charge() : "Using " + m.milliamps() + " mA now", 304, 80, 18, GREY, Paint.Align.RIGHT, 160);
+        text(c, st.equals("Full") ? "Full" : charging ? "Charging " + m.charge() : "Using " + m.milliamps() + " mA now", 304, 70, 18, GREY, Paint.Align.RIGHT, 160);
+        int temp = m.temperature();
+        // Batteries like 15 to 35 °C; from about 45 °C on, heat wears them out faster.
+        if (temp > -50) text(c, "Battery " + temp + " °C" + (temp >= 45 ? ", hot" : ""), 304, 94, 18, temp >= 45 ? 0xffe0786f : GREY, Paint.Align.RIGHT, 160);
         if (!helper) {
           note(c, 130, "To see how long the battery lasts", "and what uses it, install the", "helper. Press OK.");
           tap(0, 46, 320, H - 44, () -> m.helperPage(BATTERY));
