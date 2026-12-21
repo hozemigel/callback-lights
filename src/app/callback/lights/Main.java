@@ -512,9 +512,9 @@ public class Main extends Activity {
           {"Tweaks", !helper ? "Needs the helper" : "IPv6 " + ("off".equals(m.wifi()) ? "off" : "on") + ", blue light " + (m.blue() ? "on" : "off")},
           {"Helper", helper ? "Installed" : "Calls, SMS, charging. Not installed"},
           {"Updates", m.updatesSummary()}};
-        for (int i = 0; i < 5; i++) { float y = 46 + i * 56; int at = i; row(c, i, y, rows[i][0], rows[i][1], 270); tap(0, y, 320, y + 56, () -> m.openMenu(at)); }
+        for (int i = 0; i < 5; i++) { float y = 46 + i * 56; int at = i; row(c, i, y, rows[i][0], rows[i][1], i == 4 ? 200 : 270); tap(0, y, 320, y + 56, () -> m.openMenu(at)); }
+        text(c, "Version " + m.version(), 304, 46 + 4 * 56 + 44, 15, m.sel == 4 ? 0xffd9eef0 : GREY, Paint.Align.RIGHT, 90); // on the Updates row
         postInvalidateDelayed(helper ? 2000 : 1000); // live battery numbers; notices when the helper is installed
-        text(c, "Version " + m.version(), 16, H - 60, 15, GREY, Paint.Align.LEFT, 290);
       } else if (m.screen == BATTERY) {
         title = "Battery";
         postInvalidateDelayed(2000); // live numbers
