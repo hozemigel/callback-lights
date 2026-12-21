@@ -71,6 +71,14 @@ public class Main extends Activity {
 
   int milliamps() { try { return Math.abs(Integer.parseInt(Events.read(new File(BAT, "current_now")))) / 1000; } catch (NumberFormatException e) { return 0; } }
 
+  /** How fast it charges: watts, and the current in brackets. */
+  String charge() {
+    int ma = milliamps();
+    float volts;
+    try { volts = Integer.parseInt(Events.read(new File(BAT, "voltage_now"))) / 1e6f; } catch (NumberFormatException e) { return ma + " mA"; }
+    return String.format(Locale.US, "%.1f W (%d mA)", ma * volts / 1000, ma);
+  }
+
   long asked;
   /** Asks the helper for fresh numbers, now and then while the Battery page is open. */
   void ask() {
@@ -396,7 +404,7 @@ public class Main extends Activity {
         title = "Lights"; left = "Exit";
         String[][] rows = {
           {"Notifications", m.allowed ? "Colours for each app" : "Needs notification access"},
-          {"Battery", Events.read(new File(BAT, "capacity")) + " %, " + (Events.read(new File(BAT, "status")).equals("Charging") ? "charging at " : "using ") + m.milliamps() + " mA"},
+          {"Battery", Events.read(new File(BAT, "capacity")) + " %, " + (Events.read(new File(BAT, "status")).equals("Charging") ? "charging " + m.charge() : "using " + m.milliamps() + " mA")},
           {"Helper", helper ? "Installed" : "Calls, SMS, charging. Not installed"}};
         for (int i = 0; i < 3; i++) { float y = 46 + i * 56; int at = i; row(c, i, y, rows[i][0], rows[i][1], 270); tap(0, y, 320, y + 56, () -> m.openMenu(at)); }
         postInvalidateDelayed(helper ? 2000 : 1000); // live battery numbers; notices when the helper is installed
@@ -406,7 +414,7 @@ public class Main extends Activity {
         String st = Events.read(new File(BAT, "status"));
         boolean charging = st.equals("Charging") || st.equals("Full");
         text(c, Events.read(new File(BAT, "capacity")) + " %", 16, 86, 34, WHITE, Paint.Align.LEFT, 140);
-        text(c, st.equals("Full") ? "Full" : charging ? "Charging at " + m.milliamps() + " mA" : "Using " + m.milliamps() + " mA now", 304, 80, 18, GREY, Paint.Align.RIGHT, 160);
+        text(c, st.equals("Full") ? "Full" : charging ? "Charging " + m.charge() : "Using " + m.milliamps() + " mA now", 304, 80, 18, GREY, Paint.Align.RIGHT, 160);
         if (!helper) {
           note(c, 130, "To see what uses the battery, and", "for battery settings, install the", "helper. Press OK.");
           tap(0, 46, 320, H - 44, () -> m.helperPage(BATTERY));
