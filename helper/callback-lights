@@ -31,11 +31,46 @@ wifi() {
 # Asks the loop below to apply it again.
 kick() { [ -e /run/callback-lights-wifi ] || : > /run/callback-lights-wifi; }
 
+# ---- Battery page: what the phone did since it was unplugged ----
+B=/sys/class/power_supply/battery
+U=/run/callback-lights-unplugged # gone after a restart, as are the counters it is compared with
+
+# One line per kind of wake-up: how often things woke the phone or kept it awake.
+snap() {
+  echo "T $(date +%s) M $(grep -m1 'now at' /proc/timer_list | tr -dc 0-9) S $(cat /sys/power/suspend_stats/success) P $(cat $B/capacity)"
+  for w in /sys/class/wakeup/*; do echo "W $(cat $w/wakeup_count) $(cat $w/name)"; done
+}
+unplugged() { snap >| $U; }
+
+stats() {
+  [ -e $U ] || return 0
+  snap | awk -v base=$U '
+    function kind(n) {
+      if (n ~ /WLAN|[Ww]lan|[Ww]ifi/) return "wifi"
+      if (n ~ /ccci|ccmni|[Mm]odem|rild/) return "mobile"
+      if (n ~ /auxadc|[Bb]at|gauge|[Cc]harg|pmic/) return "battery"
+      if (n ~ /alarm|rtc/) return "alarm"
+      return "other"
+    }
+    BEGIN { while ((getline l < base) > 0) { split(l, f, " ")
+      if (f[1] == "T") { t = f[2]; m = f[4]; s = f[6]; p = f[8] } else { n = l; sub(/^W [0-9]+ /, "", n); was[n] = f[2] } } }
+    $1 == "T" { dt = $2 - t; dm = ($4 - m) / 1e9; ds = $6 - s; dp = p - $8; next }
+    { n = $0; sub(/^W [0-9]+ /, "", n); d = $2 - was[n]; if (d > 0) k[kind(n)] += d }
+    END { printf "since=%d awake=%d sleeps=%d used=%d start=%d wifi=%d mobile=%d battery=%d alarm=%d other=%d\n",
+      dt, dm, ds, dp, p, k["wifi"], k["mobile"], k["battery"], k["alarm"], k["other"] }' >| /run/callback-lights-stats &&
+    tell battery-stats "$(cat /run/callback-lights-stats)"
+}
+
 # Applies the setting when it changes or Wi-Fi changes. Only runs while the phone is awake: sleep
 # does not wake it up.
 watch() {
-  last=
+  last= asked=
+  # Started unplugged (after a restart, say): counts from now.
+  [ -e $U ] || [ "$(cat $B/status)" = Charging ] || [ "$(cat $B/status)" = Full ] || unplugged
   while sleep 3; do
+    # The Battery page is open and asks for fresh numbers.
+    a=$(stat -c %Y "$A/battery-ask" 2> /dev/null)
+    [ "$a" != "$asked" ] && { asked=$a; stats; }
     now=$(stat -c %Y "$A/wifi-ipv6" 2> /dev/null)
     if [ "$now" != "$last" ] || [ -e /run/callback-lights-wifi ]; then
       rm -f /run/callback-lights-wifi; last=$now; wifi
@@ -72,6 +107,7 @@ parse() {
           '') ;;
           # The phone keeps this pattern on for as long as a missed call has not been looked at.
           on|off) [ "$v" = PatternCommunicationCall ] && tell missed $what ;;
+          charger) tell charger "$v"; [ "$v" = off ] && unplugged ;;
           *) tell "$what" "$v" ;;
         esac
         what= ;;
