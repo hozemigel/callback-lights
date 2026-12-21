@@ -12,7 +12,7 @@ import java.io.File;
 import java.util.*;
 
 public class Main extends Activity {
-  static final int HOME = 0, EDIT = 1, QUIET = 2, ADD = 3, PEOPLE = 4, HELPER = 5, MENU = 6, BATTERY = 7;
+  static final int HOME = 0, EDIT = 1, QUIET = 2, ADD = 3, PEOPLE = 4, HELPER = 5, MENU = 6, BATTERY = 7, TWEAKS = 8;
   static final String ADD_ROW = "+", HELPER_ROW = "!";
   static final String HELPER_URL = "https://github.com/hozemigel/callback-lights/releases/latest/download/lights-helper.rpm";
   static final int WHITE = 0xffffffff, GREY = 0xffbababa, TEAL = 0xff8fcdd2, UNLIT = 0xff343a3d;
@@ -54,7 +54,7 @@ public class Main extends Activity {
   }
 
   /** Only the notification part needs notification access. */
-  boolean locked() { return !allowed && screen != MENU && screen != BATTERY && screen != HELPER; }
+  boolean locked() { return !allowed && screen != MENU && screen != BATTERY && screen != TWEAKS && screen != HELPER; }
 
   /** IPv6 on Wi-Fi as chosen here: "off", "on", or "" when never touched. The helper reads it. */
   File wifiFile() { return new File(getFilesDir(), "wifi-ipv6"); }
@@ -143,7 +143,7 @@ public class Main extends Activity {
 
   // ---- what the keys do ----
 
-  int count() { return screen == MENU ? 3 : screen == BATTERY ? 1 : screen == HOME ? apps.size() : screen == ADD ? more.size() : screen == PEOPLE ? chats.size() : screen == QUIET ? 3 : removeRow() + 1; }
+  int count() { return screen == MENU ? 4 : screen == BATTERY || screen == TWEAKS ? 1 : screen == HOME ? apps.size() : screen == ADD ? more.size() : screen == PEOPLE ? chats.size() : screen == QUIET ? 3 : removeRow() + 1; }
 
   /** On the page of an app, calls or SMS, row 6 leads to its people. */
   boolean hasPeople() { String k = apps.get(app)[0]; return !Rule.isPerson(k) && (!k.startsWith("@") || k.equals(Events.CALL) || k.equals(Events.MISSED) || k.equals(Events.SMS)); }
@@ -242,6 +242,7 @@ public class Main extends Activity {
   void openMenu(int row) {
     if (row == 0) home("");
     else if (row == 1) { screen = BATTERY; sel = 0; view.invalidate(); }
+    else if (row == 2) { screen = TWEAKS; sel = 0; view.invalidate(); }
     else helperPage(MENU);
   }
 
@@ -250,8 +251,9 @@ public class Main extends Activity {
     if (screen == MENU) { finish(); return; }
     if (screen == HOME) { menu(0); return; }
     if (screen == BATTERY) { menu(1); return; }
-    if (screen == HELPER && helperFrom == MENU) { menu(2); return; }
-    if (screen == HELPER && helperFrom == BATTERY) { screen = BATTERY; sel = 0; view.invalidate(); return; }
+    if (screen == TWEAKS) { menu(2); return; }
+    if (screen == HELPER && helperFrom == MENU) { menu(3); return; }
+    if (screen == HELPER && (helperFrom == BATTERY || helperFrom == TWEAKS)) { screen = helperFrom; sel = 0; view.invalidate(); return; }
     if (screen == PEOPLE && !typed.isEmpty()) { erase(); return; }
     if (screen == PEOPLE) { open(app); sel = 6; return; }
     home(screen == EDIT ? apps.get(app)[0] : screen == ADD ? ADD_ROW : screen == HELPER && !Events.helper(this) ? HELPER_ROW : "");
@@ -269,7 +271,8 @@ public class Main extends Activity {
   void ok() {
     if (locked()) startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
     else if (screen == MENU) openMenu(sel);
-    else if (screen == BATTERY) { if (Events.helper(this)) setWifi(!"off".equals(wifi())); else helperPage(BATTERY); }
+    else if (screen == BATTERY) { if (!Events.helper(this)) helperPage(BATTERY); }
+    else if (screen == TWEAKS) { if (Events.helper(this)) setWifi(!"off".equals(wifi())); else helperPage(TWEAKS); }
     else if (screen == HOME) open(sel);
     else if (screen == HELPER) { if (Events.helper(this)) home(Events.ROWS[0][0]); else download(); }
     else if (screen == ADD) add(sel);
@@ -295,7 +298,8 @@ public class Main extends Activity {
 
   void change(int d) {
     if (screen == PEOPLE) { letter(d); return; }
-    if (screen == BATTERY) { if (Events.helper(this)) setWifi(!"off".equals(wifi())); return; }
+    if (screen == TWEAKS) { if (Events.helper(this)) setWifi(!"off".equals(wifi())); return; }
+    if (screen == BATTERY) return;
     if (screen == MENU || screen == HELPER || screen == HOME || screen == ADD || screen == EDIT && sel >= 6) return;
     if (screen == QUIET) {
       SharedPreferences p = Rule.prefs(this);
@@ -405,8 +409,9 @@ public class Main extends Activity {
         String[][] rows = {
           {"Notifications", m.allowed ? "Colours for each app" : "Needs notification access"},
           {"Battery", Events.read(new File(BAT, "capacity")) + " %, " + (Events.read(new File(BAT, "status")).equals("Charging") ? "charging " + m.charge() : "using " + m.milliamps() + " mA")},
+          {"Tweaks", !helper ? "Needs the helper" : "off".equals(m.wifi()) ? "IPv6 off on Wi-Fi" : "Extra settings for the phone"},
           {"Helper", helper ? "Installed" : "Calls, SMS, charging. Not installed"}};
-        for (int i = 0; i < 3; i++) { float y = 46 + i * 56; int at = i; row(c, i, y, rows[i][0], rows[i][1], 270); tap(0, y, 320, y + 56, () -> m.openMenu(at)); }
+        for (int i = 0; i < 4; i++) { float y = 46 + i * 56; int at = i; row(c, i, y, rows[i][0], rows[i][1], 270); tap(0, y, 320, y + 56, () -> m.openMenu(at)); }
         postInvalidateDelayed(helper ? 2000 : 1000); // live battery numbers; notices when the helper is installed
       } else if (m.screen == BATTERY) {
         title = "Battery";
@@ -416,39 +421,44 @@ public class Main extends Activity {
         text(c, Events.read(new File(BAT, "capacity")) + " %", 16, 86, 34, WHITE, Paint.Align.LEFT, 140);
         text(c, st.equals("Full") ? "Full" : charging ? "Charging " + m.charge() : "Using " + m.milliamps() + " mA now", 304, 80, 18, GREY, Paint.Align.RIGHT, 160);
         if (!helper) {
-          note(c, 130, "To see what uses the battery, and", "for battery settings, install the", "helper. Press OK.");
+          note(c, 130, "To see how long the battery lasts", "and what uses it, install the", "helper. Press OK.");
           tap(0, 46, 320, H - 44, () -> m.helperPage(BATTERY));
         } else {
           m.ask();
           Map<String, Integer> v = m.batteryStats();
           int since = v.getOrDefault("since", 0);
-          if (charging) note(c, 130, "Measuring starts when you", "unplug the charger.");
-          else if (since < 600) note(c, 130, "Measuring since you unplugged.", "Come back in a few minutes.");
+          if (charging) note(c, 130, "When you unplug the charger, this", "page will show how long the battery", "lasts and what uses it.");
+          else if (since < 600) note(c, 130, "How long the battery lasts and what", "uses it will show here in 10 minutes.");
           else {
             int used = v.getOrDefault("used", 0), awake = v.getOrDefault("awake", 0);
-            String[] names = {"wifi", "mobile", "battery", "alarm", "other"}, words = {"Wi-Fi", "mobile network", "battery check", "alarms", "other"};
-            int all = 0, top = 0, second = -1;
+            String[] names = {"wifi", "mobile", "battery", "alarm", "other"}, words = {"Wi-Fi", "mobile network", "battery check", "alarms", "other things"};
+            int all = 0, top = 0;
             for (int i = 0; i < 5; i++) { int n = v.getOrDefault(names[i], 0); all += n; if (n > v.getOrDefault(names[top], 0)) top = i; }
-            for (int i = 0; i < 5; i++) if (i != top && (second < 0 || v.getOrDefault(names[i], 0) > v.getOrDefault(names[second], 0))) second = i;
             List<String> lines = new ArrayList<>();
-            lines.add("Unplugged " + duration(since) + " ago, " + used + " % used");
+            lines.add("Since you unplugged (" + duration(since) + "):");
+            lines.add("Used " + used + " % of the battery");
             if (used >= 2 && since >= 3600) {
-              float rate = used * 3600f / since, life = 100 / rate;
-              lines.add(String.format(Locale.US, "%.1f %% an hour: full lasts %s", rate, life >= 48 ? String.format(Locale.US, "%.1f days", life / 24) : Math.round(life) + " hours"));
-            } else lines.add("Too early to say how long it lasts");
-            lines.add("Awake " + Math.round(awake * 100f / since) + " % of the time, use included");
+              float life = 100 / (used * 3600f / since);
+              lines.add("A full battery lasts about " + (life >= 48 ? String.format(Locale.US, "%.1f days", life / 24) : Math.round(life) + " hours"));
+            } else lines.add("How long it lasts: after an hour");
+            lines.add("Asleep " + Math.max(0, 100 - Math.round(awake * 100f / since)) + " % of the time");
             lines.add("Woke up " + Math.round(all * 3600f / since) + " times an hour");
-            if (all > 0) lines.add("Most by " + words[top] + " " + Math.round(v.getOrDefault(names[top], 0) * 100f / all) + " %, "
-              + words[second] + " " + Math.round(v.getOrDefault(names[second], 0) * 100f / all) + " %");
-            boolean off = "off".equals(m.wifi());
-            if (all > 0 && top == 0 && !off) { lines.add(""); lines.add("Tip: try IPv6 on Wi-Fi Off below."); }
-            else if (all > 0 && top == 0) { lines.add(""); lines.add("Tip: Wi-Fi off when not needed saves more."); }
-            else if (all > 0 && top == 1) { lines.add(""); lines.add("Tip: a weak signal costs more."); }
+            if (all > 0) lines.add("Woken most by " + words[top] + " (" + Math.round(v.getOrDefault(names[top], 0) * 100f / all) + " %)");
             note(c, 130, lines.toArray(new String[0]));
           }
+        }
+      } else if (m.screen == TWEAKS) {
+        title = "Tweaks";
+        if (!helper) {
+          note(c, 80, "Tweaks need the helper, because", "they change settings on the Sailfish", "side of the phone.", "", "Press OK to install it.");
+          tap(0, 46, 320, H - 44, () -> m.helperPage(TWEAKS));
+        } else {
           String w = m.wifi();
-          boolean pending = !w.isEmpty() && !w.equals(m.wifiDone());
-          option(c, 0, H - 100, 56, "IPv6 on Wi-Fi", ("off".equals(w) ? "Off" : "On") + (pending ? "..." : ""));
+          boolean off = "off".equals(w), pending = !w.isEmpty() && !w.equals(m.wifiDone());
+          option(c, 0, 46, 56, "IPv6 on Wi-Fi", (off ? "Off" : "On") + (pending ? "..." : ""));
+          note(c, 136, "Some home routers wake the phone", "every few seconds over IPv6. Off", "saves battery then: on one phone", "standby went from 3.5 to 5 days.", "",
+            "Wi-Fi still works, over IPv4.", "Mobile data is not changed.");
+          if (pending) postInvalidateDelayed(1000);
         }
       } else if (m.locked()) {
         note(c, 80, "To light up when a message comes,", "Lights has to see notifications.", "", "Press OK and turn on Lights", "in the list.");
