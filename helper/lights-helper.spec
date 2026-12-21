@@ -14,7 +14,9 @@ the phone's own light patterns for them. Removing it brings those patterns back.
 %define patterns() for p in CallRinging CommunicationCall CommunicationSMS CommunicationIM BatteryCharging BatteryFull BatteryLow; do dbus-send --system --print-reply --dest=com.nokia.mce /com/nokia/mce/request com.nokia.mce.request.set_config string:/system/osso/dsm/leds/Pattern$p variant:boolean:%1 > /dev/null || :; done
 
 %install
-install -Dm755 %{src}/callback-lights %{buildroot}/usr/libexec/callback-lights
+install -d %{buildroot}/usr/libexec
+sed 's/@VERSION@/%{ver}/' %{src}/callback-lights > %{buildroot}/usr/libexec/callback-lights
+chmod 755 %{buildroot}/usr/libexec/callback-lights
 install -Dm644 %{src}/callback-lights.service %{buildroot}/usr/lib/systemd/system/callback-lights.service
 install -Dm644 %{src}/lights-helper.desktop %{buildroot}/usr/share/applications/lights-helper.desktop
 for s in 86 108 128 172; do install -Dm644 %{src}/icons/$s.png %{buildroot}/usr/share/icons/hicolor/${s}x$s/apps/lights-helper-gear.png; done

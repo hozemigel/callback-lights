@@ -38,6 +38,7 @@ Without the helper those six rows simply don't appear in Notifications, and the 
 - Quiet hours
 - Battery: level, draw, charging power and temperature; with the helper also how long it lasts and what wakes the phone
 - Tweaks: turn IPv6 off on Wi-Fi, with the helper (see [Battery](#battery))
+- Updates: off unless you turn it on; then it tells you when a new version is out
 - Works entirely from the keypad
 
 Unofficial. Not made or endorsed by Commodore or Jolla.
@@ -65,7 +66,7 @@ There are two files. Most people need only the first.
 
 1. Download `lights.apk` from [Releases](../../releases/latest) and put it on the phone, for example in Downloads over USB.
 2. Open it on the phone and install it. If the phone refuses, look for **Untrusted software** in Settings and allow it.
-3. Open **Lights**. It starts with **Notifications**, **Battery**, **Tweaks** and **Helper**, and shows its version at the bottom. Open **Notifications** and press OK. Choose **Lights** in the list, turn access on and choose **Allow**.
+3. Open **Lights**. It starts with **Notifications**, **Battery**, **Tweaks**, **Helper** and **Updates**, and shows its version at the bottom. Open **Notifications** and press OK. Choose **Lights** in the list, turn access on and choose **Allow**.
 4. Pick an app, pick its colours, and try them with **Test**.
 
 **For one person:** open the app in the list (or Calls, Missed call or SMS, with the helper), choose **Add a person**, allow contacts and pick who it is. Type the name on the keypad to search, as in an old text message (6 is M, 6 twice is N), or use left and right to jump from letter to letter. They start with the lights of that row, and then you change the colours. Everyone else keeps the usual ones. Groups, and people who are not in your contacts, are offered once they have written to you.
@@ -116,6 +117,8 @@ devel-su rpm -U lights-helper.rpm
 
 Install the new `lights.apk`, then open **Helper** in Lights and press **Update**: it downloads the newest helper, which you install over the old one. Your settings stay. A helper from version 1.6 is replaced too.
 
+With **Updates** turned on, Lights tells you when a new app or helper is out. Press OK on it to download, then tap the file to install it.
+
 ### Remove it
 
 Remove **Lights helper** from the phone's app grid, like any other app. The phone's own lights come back. Do this **before** you remove Lights itself, or those events will have no lights at all.
@@ -141,7 +144,7 @@ More tweaks will come there.
 
 ## Privacy
 
-The app has no internet permission, so it can't send anything anywhere. **Download** on the helper page only hands the link to the phone's browser, which fetches the file from GitHub. Android warns that notification access lets an app read and answer messages. Lights uses only which app a notification came from, its title and chat ID (to tell who wrote), whether it is silent or ongoing, and when it goes away. It does not read the message itself. Recent names are kept in memory only; the name and chat ID are saved only for the people you add, and removing the person deletes them.
+Lights goes online only if you turn on **Updates**, which is off at first. Then, at most once a day when you open Lights, it asks GitHub which release is the newest. Nothing about you or your phone is sent; GitHub sees only your IP address, as with any web page. Downloads go through the phone's browser. Android warns that notification access lets an app read and answer messages. Lights uses only which app a notification came from, its title and chat ID (to tell who wrote), whether it is silent or ongoing, and when it goes away. It does not read the message itself. Recent names are kept in memory only; the name and chat ID are saved only for the people you add, and removing the person deletes them.
 
 Contacts are optional. They are used to show you the list and to find out whose number is calling, or which messenger name belongs to the person you picked. If you don't allow them, everything else works.
 

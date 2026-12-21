@@ -12,9 +12,10 @@ import java.io.File;
 import java.util.*;
 
 public class Main extends Activity {
-  static final int HOME = 0, EDIT = 1, QUIET = 2, ADD = 3, PEOPLE = 4, HELPER = 5, MENU = 6, BATTERY = 7, TWEAKS = 8;
+  static final int HOME = 0, EDIT = 1, QUIET = 2, ADD = 3, PEOPLE = 4, HELPER = 5, MENU = 6, BATTERY = 7, TWEAKS = 8, UPDATES = 9;
   static final String ADD_ROW = "+", HELPER_ROW = "!";
-  static final String HELPER_URL = "https://github.com/hozemigel/callback-lights/releases/latest/download/lights-helper.rpm";
+  static final String LATEST = "https://github.com/hozemigel/callback-lights/releases/latest";
+  static final String HELPER_URL = LATEST + "/download/lights-helper.rpm", APP_URL = LATEST + "/download/lights.apk";
   static final int WHITE = 0xffffffff, GREY = 0xffbababa, TEAL = 0xff8fcdd2, UNLIT = 0xff343a3d;
   static final int[] COLORS = {0xffc4605a, 0xffcb8850, 0xffcdb260, 0xff68a874, 0xff5a98bb};
   static final String[] NAMES = {"Red", "Orange", "Yellow", "Green", "Blue"};
@@ -50,11 +51,78 @@ public class Main extends Activity {
     String on = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
     allowed = on != null && on.contains(getPackageName() + "/");
     if (screen == HOME) loadApps();
+    check(false);
     view.invalidate();
   }
 
+  // ---- updates: off unless chosen, and then only a look at GitHub when Lights is opened ----
+
+  SharedPreferences up() { return getSharedPreferences("updates", MODE_PRIVATE); }
+  boolean updates() { return up().getBoolean("on", false); }
+  volatile boolean checking;
+
+  void setUpdates(boolean on) { up().edit().putBoolean("on", on).apply(); if (on) check(true); view.invalidate(); }
+
+  /** Asks GitHub which release is the newest, at most once a day unless asked now. Nothing else is sent. */
+  void check(boolean now) {
+    if (!updates() || checking) return;
+    if (!now && System.currentTimeMillis() - up().getLong("checked", 0) < 24 * 3600 * 1000L) return;
+    checking = true;
+    new Thread(() -> {
+      String v = null;
+      try {
+        // The latest release sends the browser on to its tag, such as .../tag/v1.9.3: that is all we need.
+        java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(LATEST).openConnection();
+        c.setInstanceFollowRedirects(false); c.setRequestMethod("HEAD"); c.setConnectTimeout(15000); c.setReadTimeout(15000);
+        String to = c.getHeaderField("Location");
+        c.disconnect();
+        if (to != null && to.matches(".*/tag/v?[0-9]+(\\.[0-9]+)*")) v = to.substring(to.lastIndexOf('/') + 1).replaceFirst("^v", "");
+      } catch (Exception e) { }
+      SharedPreferences.Editor e = up().edit().putBoolean("failed", v == null);
+      if (v != null) e.putString("latest", v).putLong("checked", System.currentTimeMillis());
+      e.apply();
+      checking = false;
+      view.postInvalidate();
+    }).start();
+    view.invalidate();
+  }
+
+  String latest() { return up().getString("latest", ""); }
+  /** The helper's version; helpers before 1.9.3 only said "1". */
+  String helperVersion() { return Events.read(new File(Events.dir(this), "helper")); }
+  boolean appOld() { return updates() && newer(latest(), version()); }
+  boolean helperOld() { return updates() && Events.helper(this) && newer(latest(), helperVersion()); }
+
+  /** What can be downloaded on the Updates page: name, link. */
+  List<String[]> downloads() {
+    List<String[]> l = new ArrayList<>();
+    if (appOld()) l.add(new String[]{"Lights " + latest(), APP_URL});
+    if (helperOld()) l.add(new String[]{"Helper " + latest(), HELPER_URL});
+    return l;
+  }
+
+  static boolean newer(String a, String than) {
+    if (a.isEmpty()) return false;
+    String[] x = a.split("\\."), y = than.split("\\.");
+    for (int i = 0; i < Math.max(x.length, y.length); i++) {
+      int p = i < x.length ? num(x[i]) : 0, q = i < y.length ? num(y[i]) : 0;
+      if (p != q) return p > q;
+    }
+    return false;
+  }
+  static int num(String s) { try { return Integer.parseInt(s.trim()); } catch (NumberFormatException e) { return 0; } }
+
+  String updatesSummary() {
+    if (!updates()) return "Off. Lights stays offline";
+    if (checking) return "Checking...";
+    List<String[]> d = downloads();
+    if (!d.isEmpty()) return d.get(0)[0] + " is out";
+    if (latest().isEmpty()) return up().getBoolean("failed", false) ? "Could not check" : "On";
+    return "Up to date";
+  }
+
   /** Only the notification part needs notification access. */
-  boolean locked() { return !allowed && screen != MENU && screen != BATTERY && screen != TWEAKS && screen != HELPER; }
+  boolean locked() { return !allowed && screen != MENU && screen != BATTERY && screen != TWEAKS && screen != HELPER && screen != UPDATES; }
 
   /** IPv6 on Wi-Fi as chosen here: "off", "on", or "" when never touched. The helper reads it. */
   File wifiFile() { return new File(getFilesDir(), "wifi-ipv6"); }
@@ -148,7 +216,7 @@ public class Main extends Activity {
 
   // ---- what the keys do ----
 
-  int count() { return screen == MENU ? 4 : screen == BATTERY || screen == TWEAKS ? 1 : screen == HOME ? apps.size() : screen == ADD ? more.size() : screen == PEOPLE ? chats.size() : screen == QUIET ? 3 : removeRow() + 1; }
+  int count() { return screen == MENU ? 5 : screen == UPDATES ? 1 + downloads().size() : screen == BATTERY || screen == TWEAKS ? 1 : screen == HOME ? apps.size() : screen == ADD ? more.size() : screen == PEOPLE ? chats.size() : screen == QUIET ? 3 : removeRow() + 1; }
 
   /** On the page of an app, calls or SMS, row 6 leads to its people. */
   boolean hasPeople() { String k = apps.get(app)[0]; return !Rule.isPerson(k) && (!k.startsWith("@") || k.equals(Events.CALL) || k.equals(Events.MISSED) || k.equals(Events.SMS)); }
@@ -248,7 +316,8 @@ public class Main extends Activity {
     if (row == 0) home("");
     else if (row == 1) { screen = BATTERY; sel = 0; view.invalidate(); }
     else if (row == 2) { screen = TWEAKS; sel = 0; view.invalidate(); }
-    else helperPage(MENU);
+    else if (row == 3) helperPage(MENU);
+    else { screen = UPDATES; sel = 0; view.invalidate(); }
   }
 
   void back() {
@@ -257,6 +326,7 @@ public class Main extends Activity {
     if (screen == HOME) { menu(0); return; }
     if (screen == BATTERY) { menu(1); return; }
     if (screen == TWEAKS) { menu(2); return; }
+    if (screen == UPDATES) { menu(4); return; }
     if (screen == HELPER && helperFrom == MENU) { menu(3); return; }
     if (screen == HELPER && (helperFrom == BATTERY || helperFrom == TWEAKS)) { screen = helperFrom; sel = 0; view.invalidate(); return; }
     if (screen == PEOPLE && !typed.isEmpty()) { erase(); return; }
@@ -267,6 +337,7 @@ public class Main extends Activity {
   void action() {
     if (locked()) return;
     if (screen == HELPER) download();
+    else if (screen == UPDATES) check(true);
     else if (screen == HOME) { screen = QUIET; sel = 0; }
     else if (screen == EDIT) { if ("test".equals(Player.key)) Player.stop("test"); else Player.play(this, rule, "test"); }
     view.invalidate();
@@ -278,6 +349,7 @@ public class Main extends Activity {
     else if (screen == MENU) openMenu(sel);
     else if (screen == BATTERY) { if (!Events.helper(this)) helperPage(BATTERY); }
     else if (screen == TWEAKS) { if (Events.helper(this)) setWifi(!"off".equals(wifi())); else helperPage(TWEAKS); }
+    else if (screen == UPDATES) { if (sel == 0) setUpdates(!updates()); else get(sel - 1); }
     else if (screen == HOME) open(sel);
     else if (screen == HELPER) { if (Events.helper(this)) home(Events.ROWS[0][0]); else download(); }
     else if (screen == ADD) add(sel);
@@ -289,8 +361,12 @@ public class Main extends Activity {
   }
 
   /** The phone hands the link to the Sailfish browser, which saves the file in Downloads. */
-  void download() {
-    try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(HELPER_URL))); }
+  void download() { open(HELPER_URL); }
+
+  void get(int i) { List<String[]> d = downloads(); if (i < d.size()) open(d.get(i)[1]); }
+
+  void open(String url) {
+    try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))); }
     catch (ActivityNotFoundException e) { android.widget.Toast.makeText(this, "No browser found", android.widget.Toast.LENGTH_LONG).show(); }
   }
 
@@ -305,6 +381,7 @@ public class Main extends Activity {
     if (screen == PEOPLE) { letter(d); return; }
     if (screen == TWEAKS) { if (Events.helper(this)) setWifi(!"off".equals(wifi())); return; }
     if (screen == BATTERY) return;
+    if (screen == UPDATES) { if (sel == 0) setUpdates(!updates()); return; }
     if (screen == MENU || screen == HELPER || screen == HOME || screen == ADD || screen == EDIT && sel >= 6) return;
     if (screen == QUIET) {
       SharedPreferences p = Rule.prefs(this);
@@ -415,8 +492,9 @@ public class Main extends Activity {
           {"Notifications", m.allowed ? "Colours for each app" : "Needs notification access"},
           {"Battery", Events.read(new File(BAT, "capacity")) + " %, " + (Events.read(new File(BAT, "status")).equals("Charging") ? "charging " + m.charge() : "using " + m.milliamps() + " mA")},
           {"Tweaks", !helper ? "Needs the helper" : "off".equals(m.wifi()) ? "IPv6 off on Wi-Fi" : "Extra settings for the phone"},
-          {"Helper", helper ? "Installed" : "Stops the blue light. Not installed"}};
-        for (int i = 0; i < 4; i++) { float y = 46 + i * 56; int at = i; row(c, i, y, rows[i][0], rows[i][1], 270); tap(0, y, 320, y + 56, () -> m.openMenu(at)); }
+          {"Helper", helper ? "Installed" : "Stops the blue light. Not installed"},
+          {"Updates", m.updatesSummary()}};
+        for (int i = 0; i < 5; i++) { float y = 46 + i * 56; int at = i; row(c, i, y, rows[i][0], rows[i][1], 270); tap(0, y, 320, y + 56, () -> m.openMenu(at)); }
         postInvalidateDelayed(helper ? 2000 : 1000); // live battery numbers; notices when the helper is installed
         text(c, "Version " + m.version(), 16, H - 60, 15, GREY, Paint.Align.LEFT, 290);
       } else if (m.screen == BATTERY) {
@@ -469,6 +547,26 @@ public class Main extends Activity {
             "Wi-Fi still works, over IPv4.", "Mobile data is not changed.");
           if (pending) postInvalidateDelayed(1000);
         }
+      } else if (m.screen == UPDATES) {
+        title = "Updates"; right = m.updates() ? "Check now" : "";
+        option(c, 0, 46, 56, "Updates", m.updates() ? "On" : "Off");
+        List<String[]> dl = m.downloads();
+        float y = 102;
+        for (int i = 0; i < dl.size(); i++, y += 56) {
+          int at = i;
+          row(c, i + 1, y, dl.get(i)[0] + " is out", "Press OK to download", 270);
+          tap(0, y, 320, y + 56, () -> m.get(at));
+        }
+        List<String> lines = new ArrayList<>();
+        if (m.updates()) {
+          if (m.checking) lines.add("Checking...");
+          else if (!dl.isEmpty()) lines.add("Then tap the file to install it.");
+          else if (!m.latest().isEmpty()) lines.add("Up to date: " + m.latest() + " is the newest.");
+          else if (m.up().getBoolean("failed", false)) lines.add("Could not check. Is there internet?");
+          lines.add("");
+        }
+        if (dl.isEmpty()) lines.addAll(Arrays.asList("Off: Lights never goes online.", "", "On: once a day, when you open Lights,", "it asks GitHub for the newest version.", "Nothing about you is sent."));
+        note(c, y + 34, lines.toArray(new String[0]));
       } else if (m.locked()) {
         note(c, 80, "To light up when a message comes,", "Lights has to see notifications.", "", "Press OK and turn on Lights", "in the list.");
         tap(0, 46, 320, H - 44, m::ok);
@@ -486,7 +584,8 @@ public class Main extends Activity {
         }
       } else if (m.screen == HELPER && helper) {
         title = "Helper"; right = "Update";
-        note(c, 80, "The helper is installed.", "", "Calls, Missed call, SMS, Charging,", "Battery full and Battery low are", "at the top of Notifications.", "", "Press OK to see them.", "", "Update downloads the newest helper.");
+        String hv = m.helperVersion();
+        note(c, 80, "The helper" + (hv.contains(".") ? " " + hv : "") + " is installed.", "", "Calls, Missed call, SMS, Charging,", "Battery full and Battery low are", "at the top of Notifications.", "", "Press OK to see them.", "", "Update downloads the newest helper.");
         tap(0, 46, 320, H - 44, () -> m.home(Events.ROWS[0][0]));
       } else if (m.screen == HELPER) {
         title = "Helper"; right = "Download";
