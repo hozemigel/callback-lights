@@ -495,12 +495,28 @@ public class Main extends Activity {
       p.setStyle(Paint.Style.FILL);
     }
 
-    void option(Canvas c, int i, float y, float h, String label, String value) {
+    /** A small turning arc, for while something is being done. */
+    void spinner(Canvas c, float cx, float cy) {
+      p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2.5f); p.setStrokeCap(Paint.Cap.ROUND); p.setColor(TEAL);
+      c.drawArc(new RectF(cx - 7, cy - 7, cx + 7, cy + 7), SystemClock.uptimeMillis() % 900 * 360f / 900, 270, false, p);
+      p.setStyle(Paint.Style.FILL); p.setStrokeCap(Paint.Cap.BUTT);
+      postInvalidateDelayed(16);
+    }
+
+    void option(Canvas c, int i, float y, float h, String label, String value) { option(c, i, y, h, label, value, false); }
+
+    /** With busy, a turning arc follows the value until the helper has done it. */
+    void option(Canvas c, int i, float y, float h, String label, String value, boolean busy) {
       boolean on = m.sel == i;
       if (on) selected(c, y, h);
       text(c, label, 16, y + h / 2 + 7, 20, WHITE, Paint.Align.LEFT, 134);
       arrow(c, 170, y + h / 2, -1, on ? WHITE : GREY); arrow(c, 298, y + h / 2, 1, on ? WHITE : GREY);
-      text(c, value, 234, y + h / 2 + 7, 19, on ? 0xffd9eef0 : GREY, Paint.Align.CENTER, 112);
+      if (busy) {
+        p.setTextSize(19);
+        float w = Math.min(p.measureText(value), 88), x = 234 - (w + 20) / 2; // text and arc together, centred
+        text(c, value, x, y + h / 2 + 7, 19, on ? 0xffd9eef0 : GREY, Paint.Align.LEFT, 88);
+        spinner(c, x + w + 13, y + h / 2);
+      } else text(c, value, 234, y + h / 2 + 7, 19, on ? 0xffd9eef0 : GREY, Paint.Align.CENTER, 112);
       tap(148, y, 200, y + h, () -> { m.sel = i; m.change(-1); });
       tap(200, y, 320, y + h, () -> { m.sel = i; m.change(1); });
     }
@@ -584,12 +600,12 @@ public class Main extends Activity {
         } else {
           String w = m.wifi();
           boolean off = "off".equals(w), pending = !w.isEmpty() && !w.equals(m.wifiDone());
-          option(c, 0, 46, 56, "IPv6 on Wi-Fi", (off ? "Off" : "On") + (pending ? "..." : ""));
+          option(c, 0, 46, 56, "IPv6 on Wi-Fi", off ? "Off" : "On", pending);
           boolean blue = m.blue(), bluePending = m.blueFile().exists() && !(blue ? "on" : "off").equals(m.blueDone());
-          option(c, 1, 102, 56, "Blue light", (blue ? "On" : "Off") + (bluePending ? "..." : ""));
+          option(c, 1, 102, 56, "Blue light", blue ? "On" : "Off", bluePending);
           int snd = m.sound();
           boolean soundPending = m.soundFile().exists() && !Main.SOUND[snd].equals(m.soundDone());
-          option(c, 2, 158, 56, "Sound out", Main.SOUND_NAMES[snd] + (soundPending ? "..." : ""));
+          option(c, 2, 158, 56, "Sound out", Main.SOUND_NAMES[snd], soundPending);
           if (m.sel == 2) {
             String now = m.soundNow();
             note(c, 248, now.isEmpty() ? "" : "Sound goes to: " + now, "",
@@ -617,12 +633,8 @@ public class Main extends Activity {
         if (m.updates()) {
           if (busy) {
             // A turning arc while GitHub is asked.
-            float cy = y + 28;
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2.5f); p.setStrokeCap(Paint.Cap.ROUND); p.setColor(TEAL);
-            c.drawArc(new RectF(16, cy - 8, 32, cy + 8), SystemClock.uptimeMillis() % 900 * 360f / 900, 270, false, p);
-            p.setStyle(Paint.Style.FILL); p.setStrokeCap(Paint.Cap.BUTT);
+            spinner(c, 24, y + 28);
             text(c, "Checking...", 42, y + 34, 17, GREY, Paint.Align.LEFT, 250);
-            postInvalidateDelayed(16);
           } else if (!dl.isEmpty()) lines.add("Then tap the file to install it.");
           else if (!m.latest().isEmpty()) lines.add("Up to date.");
           else if (m.up().getBoolean("failed", false)) lines.add("Could not check. Is there internet?");
