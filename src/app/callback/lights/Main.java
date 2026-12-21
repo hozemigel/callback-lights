@@ -537,6 +537,14 @@ public class Main extends Activity {
       text(c, sub, x, y + 44, 15, on ? 0xffd9eef0 : GREY, Paint.Align.LEFT, max);
     }
 
+    /** Label on the left, value on the right, one per line. */
+    void table(Canvas c, float y, String... pairs) {
+      for (int i = 0; i + 1 < pairs.length; i += 2, y += 26) {
+        text(c, pairs[i], 16, y, 17, GREY, Paint.Align.LEFT, 160);
+        text(c, pairs[i + 1], 304, y, 17, WHITE, Paint.Align.RIGHT, 140);
+      }
+    }
+
     void note(Canvas c, float y, String... lines) { for (String s : lines) { text(c, s, 16, y, 17, GREY, Paint.Align.LEFT, 290); y += 23; } }
 
     @Override protected void onDraw(Canvas c) {
@@ -576,20 +584,22 @@ public class Main extends Activity {
           else if (since < 600) note(c, 130, "How long the battery lasts and what", "uses it will show here in 10 minutes.");
           else {
             int used = v.getOrDefault("used", 0), awake = v.getOrDefault("awake", 0);
-            String[] names = {"wifi", "mobile", "battery", "alarm", "other"}, words = {"Wi-Fi", "mobile network", "battery check", "alarms", "other things"};
+            String[] names = {"wifi", "mobile", "battery", "alarm", "other"}, words = {"Wi-Fi", "Mobile network", "Battery check", "Alarms", "Other things"};
             int all = 0, top = 0;
             for (int i = 0; i < 5; i++) { int n = v.getOrDefault(names[i], 0); all += n; if (n > v.getOrDefault(names[top], 0)) top = i; }
-            List<String> lines = new ArrayList<>();
-            lines.add("Since you unplugged (" + duration(since) + "):");
-            lines.add("Used " + used + " % of the battery");
+            String lasts = "after 1 h";
             if (used >= 2 && since >= 3600) {
               float life = 100 / (used * 3600f / since);
-              lines.add("A full battery lasts about " + (life >= 48 ? String.format(Locale.US, "%.1f days", life / 24) : Math.round(life) + " hours"));
-            } else lines.add("How long it lasts: after an hour");
-            lines.add("Asleep " + Math.max(0, 100 - Math.round(awake * 100f / since)) + " % of the time");
-            lines.add("Woke up " + Math.round(all * 3600f / since) + " times an hour");
-            if (all > 0) lines.add("Woken most by " + words[top] + " (" + Math.round(v.getOrDefault(names[top], 0) * 100f / all) + " %)");
-            note(c, 130, lines.toArray(new String[0]));
+              lasts = life >= 48 ? String.format(Locale.US, "%.1f days", life / 24) : Math.round(life) + " hours";
+            }
+            text(c, "Since unplugged", 16, 136, 15, TEAL, Paint.Align.LEFT, 290);
+            table(c, 164,
+              "Time", duration(since),
+              "Battery used", used + " %",
+              "Full battery lasts", lasts,
+              "Sleeping", Math.max(0, 100 - Math.round(awake * 100f / since)) + " % of the time",
+              "Wake-ups", Math.round(all * 3600f / since) + " an hour",
+              "Mostly from", all > 0 ? words[top] : "–");
           }
         }
       } else if (m.screen == TWEAKS) {

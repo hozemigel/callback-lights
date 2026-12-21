@@ -1,0 +1,1 @@
+Battery: what happened since unplugging is now a clear table, label on the left, number on the right.
