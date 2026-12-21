@@ -93,7 +93,7 @@ stats() {
 # Applies the setting when it changes or Wi-Fi changes. Only runs while the phone is awake: sleep
 # does not wake it up.
 watch() {
-  last= asked= bluelast= soundlast=
+  last= asked= bluelast= soundlast=start
   # Started unplugged (after a restart, say): counts from now.
   [ -e $U ] || [ "$(cat $B/status)" = Charging ] || [ "$(cat $B/status)" = Full ] || unplugged
   while sleep 3; do
@@ -129,7 +129,9 @@ parse() {
       # Wi-Fi joined or lost: a new network gets the IPv6 setting too.
       *interface=net.connman.Manager*member=PropertyChanged*) what=; kick ;;
       # Sound moved to another output: the Tweaks page shows where.
-      *member=AudioRouteChanged*) what=; route ;;
+      # Each change comes as a name and its type; the one marked active (1 << 27) and output (1) is it.
+      *member=AudioRouteChanged*) what=routed ;;
+      uint32*) [ "$what" = routed ] && [ -n "$rname" ] && [ $(( ${line##* } & 134217729 )) = 134217729 ] && tell route "$rname"; rname= ;;
       signal*|method*) what= ;;
       'string "LineIdentification"'|'string "Sender"') next=$want; what= ;;
       variant*string*)
@@ -140,6 +142,7 @@ parse() {
         v=${line#*\"}; v=${v%%\"*}
         case "$what" in
           '') ;;
+          routed) rname=$v; continue ;;
           # The phone keeps this pattern on for as long as a missed call has not been looked at.
           on|off) [ "$v" = PatternCommunicationCall ] && tell missed $what ;;
           charger) tell charger "$v"; [ "$v" = off ] && unplugged ;;
