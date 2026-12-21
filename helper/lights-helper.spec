@@ -54,6 +54,7 @@ fi
 if [ "$1" = 0 ]; then
   systemctl disable --now callback-lights || :
   /bin/sh /usr/libexec/callback-lights wifi on || :
+  /bin/sh /usr/libexec/callback-lights sound-auto || :
   rm -f /home/.appsupport/instance/defaultuser/data/data/app.callback.lights/files/events/helper
   %patterns true
 fi

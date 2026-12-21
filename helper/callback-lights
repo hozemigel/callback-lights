@@ -39,6 +39,24 @@ blue() {
     tell blue $want
 }
 
+# Where sound goes, as chosen on the Tweaks page: "speaker" or "bluetooth" asks the phone to prefer
+# that output, "auto" (or nothing) lets the phone decide again. For when sound gets stuck.
+R="busctl --system call org.nemomobile.Route.Manager /org/nemomobile/Route/Manager org.nemomobile.Route.Manager"
+sound() {
+  case "$(head -c 9 "$A/sound" 2>/dev/null)" in speaker*) want=speaker ;; bluetooth*) want=bluetooth ;; *) want=auto ;; esac
+  # Both let go first, then the one wanted. 1 = output, 145 = output, wireless, A2DP.
+  $R Prefer suu speaker 1 0 > /dev/null 2>&1
+  $R Prefer suu bluetootha2dp 145 0 > /dev/null 2>&1
+  case $want in
+    speaker) $R Prefer suu speaker 1 1 > /dev/null ;;
+    bluetooth) $R Prefer suu bluetootha2dp 145 1 > /dev/null ;;
+  esac
+  tell sound $want
+  route
+}
+# Where sound goes now, for the Tweaks page.
+route() { r=$($R ActiveRoutes 2> /dev/null | cut -d'"' -f2) && [ -n "$r" ] && tell route "$r"; }
+
 # Asks the loop below to apply it again.
 kick() { [ -e /run/callback-lights-wifi ] || : > /run/callback-lights-wifi; }
 
@@ -75,7 +93,7 @@ stats() {
 # Applies the setting when it changes or Wi-Fi changes. Only runs while the phone is awake: sleep
 # does not wake it up.
 watch() {
-  last= asked= bluelast=
+  last= asked= bluelast= soundlast=
   # Started unplugged (after a restart, say): counts from now.
   [ -e $U ] || [ "$(cat $B/status)" = Charging ] || [ "$(cat $B/status)" = Full ] || unplugged
   while sleep 3; do
@@ -88,6 +106,8 @@ watch() {
     fi
     b=$(stat -c %Y "$A/blue-light" 2> /dev/null)
     [ "$b" != "$bluelast" ] && { bluelast=$b; [ -n "$b" ] && blue; }
+    o=$(stat -c %Y "$A/sound" 2> /dev/null)
+    [ "$o" != "$soundlast" ] && { soundlast=$o; [ -n "$o" ] && sound || route; }
   done
 }
 
@@ -108,6 +128,8 @@ parse() {
       *interface=org.ofono.VoiceCallManager*member=CallAdded*) what=; want=caller; tell caller "" ;;
       # Wi-Fi joined or lost: a new network gets the IPv6 setting too.
       *interface=net.connman.Manager*member=PropertyChanged*) what=; kick ;;
+      # Sound moved to another output: the Tweaks page shows where.
+      *member=AudioRouteChanged*) what=; route ;;
       signal*|method*) what= ;;
       'string "LineIdentification"'|'string "Sender"') next=$want; what= ;;
       variant*string*)
@@ -130,10 +152,12 @@ parse() {
 
 [ "$1" = parse ] && { parse; exit; }
 [ "$1" = wifi ] && { wifi "$2"; exit; }
+[ "$1" = sound-auto ] && { $R Prefer suu speaker 1 0; $R Prefer suu bluetootha2dp 145 0; exit 0; } > /dev/null 2>&1
 watch &
 S="type='signal',interface='com.nokia.mce.signal',member="
 R="type='method_call',interface='com.nokia.mce.request',member="
 dbus-monitor --system "${R}'req_led_pattern_activate'" "${R}'req_led_pattern_deactivate'" "${S}'sig_call_state_ind'" "${S}'charger_state_ind'" "${S}'battery_status_ind'" "${S}'tklock_mode_ind'" \
   "type='signal',interface='org.ofono.MessageManager',member='IncomingMessage'" \
   "type='signal',interface='org.ofono.VoiceCallManager',member='CallAdded'" \
-  "type='signal',interface='net.connman.Manager',member='PropertyChanged'" | parse
+  "type='signal',interface='net.connman.Manager',member='PropertyChanged'" \
+  "type='signal',interface='org.nemomobile.Route.Manager',member='AudioRouteChanged'" | parse

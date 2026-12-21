@@ -150,8 +150,32 @@ public class Main extends Activity {
   }
   String blueDone() { return Events.read(new File(Events.dir(this), "blue")); }
 
+  /** Where sound goes: "auto" (the phone decides), "speaker" or "bluetooth". The helper reads it. */
+  static final String[] SOUND = {"auto", "speaker", "bluetooth"}, SOUND_NAMES = {"Auto", "Speaker", "Bluetooth"};
+  File soundFile() { return new File(getFilesDir(), "sound"); }
+  int sound() { int i = Arrays.asList(SOUND).indexOf(Events.read(soundFile())); return Math.max(i, 0); }
+  void setSound(int i) {
+    try (java.io.FileWriter w = new java.io.FileWriter(soundFile())) { w.write(SOUND[i] + "\n"); }
+    catch (java.io.IOException e) { android.widget.Toast.makeText(this, "Could not save", android.widget.Toast.LENGTH_LONG).show(); }
+    view.invalidate();
+  }
+  String soundDone() { return Events.read(new File(Events.dir(this), "sound")); }
+  /** Where sound goes right now, as the helper last heard from the phone. */
+  String soundNow() {
+    String r = Events.read(new File(Events.dir(this), "route"));
+    if (r.startsWith("bluetooth")) return "Bluetooth";
+    if (r.equals("speaker")) return "Speaker";
+    if (r.startsWith("head")) return "Headphones";
+    if (r.equals("earpiece")) return "Earpiece";
+    return r;
+  }
+
   /** Left and right on a Tweaks row. */
-  void tweak() { if (sel == 0) setWifi(!"off".equals(wifi())); else setBlue(!blue()); }
+  void tweak(int d) {
+    if (sel == 0) setWifi(!"off".equals(wifi()));
+    else if (sel == 1) setBlue(!blue());
+    else setSound((sound() + d + SOUND.length) % SOUND.length);
+  }
 
   static final File BAT = new File("/sys/class/power_supply/battery");
 
@@ -234,7 +258,7 @@ public class Main extends Activity {
 
   // ---- what the keys do ----
 
-  int count() { return screen == MENU ? 5 : screen == UPDATES ? 1 + (busy() ? 0 : downloads().size()) : screen == BATTERY ? 1 : screen == TWEAKS ? (Events.helper(this) ? 2 : 1) : screen == HOME ? apps.size() : screen == ADD ? more.size() : screen == PEOPLE ? chats.size() : screen == QUIET ? 3 : removeRow() + 1; }
+  int count() { return screen == MENU ? 5 : screen == UPDATES ? 1 + (busy() ? 0 : downloads().size()) : screen == BATTERY ? 1 : screen == TWEAKS ? (Events.helper(this) ? 3 : 1) : screen == HOME ? apps.size() : screen == ADD ? more.size() : screen == PEOPLE ? chats.size() : screen == QUIET ? 3 : removeRow() + 1; }
 
   /** On the page of an app, calls or SMS, row 6 leads to its people. */
   boolean hasPeople() { String k = apps.get(app)[0]; return !Rule.isPerson(k) && (!k.startsWith("@") || k.equals(Events.CALL) || k.equals(Events.MISSED) || k.equals(Events.SMS)); }
@@ -366,7 +390,7 @@ public class Main extends Activity {
     if (locked()) startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
     else if (screen == MENU) openMenu(sel);
     else if (screen == BATTERY) { if (!Events.helper(this)) helperPage(BATTERY); }
-    else if (screen == TWEAKS) { if (Events.helper(this)) tweak(); else helperPage(TWEAKS); }
+    else if (screen == TWEAKS) { if (Events.helper(this)) tweak(1); else helperPage(TWEAKS); }
     else if (screen == UPDATES) { if (sel == 0) setUpdates(!updates()); else get(sel - 1); }
     else if (screen == HOME) open(sel);
     else if (screen == HELPER) { if (Events.helper(this)) home(Events.ROWS[0][0]); else download(); }
@@ -397,7 +421,7 @@ public class Main extends Activity {
 
   void change(int d) {
     if (screen == PEOPLE) { letter(d); return; }
-    if (screen == TWEAKS) { if (Events.helper(this)) tweak(); return; }
+    if (screen == TWEAKS) { if (Events.helper(this)) tweak(d); return; }
     if (screen == BATTERY) return;
     if (screen == UPDATES) { if (sel == 0) setUpdates(!updates()); return; }
     if (screen == MENU || screen == HELPER || screen == HOME || screen == ADD || screen == EDIT && sel >= 6) return;
@@ -509,7 +533,7 @@ public class Main extends Activity {
         String[][] rows = {
           {"Notifications", m.allowed ? "Colours for each app" : "Needs notification access"},
           {"Battery", Events.read(new File(BAT, "capacity")) + " %, " + (Events.read(new File(BAT, "status")).equals("Charging") ? "charging " + m.charge() : "using " + m.milliamps() + " mA")},
-          {"Tweaks", !helper ? "Needs the helper" : "IPv6 " + ("off".equals(m.wifi()) ? "off" : "on") + ", blue light " + (m.blue() ? "on" : "off")},
+          {"Tweaks", !helper ? "Needs the helper" : "IPv6 " + ("off".equals(m.wifi()) ? "off" : "on") + ", blue light " + (m.blue() ? "on" : "off") + (m.sound() > 0 ? ", sound " + Main.SOUND_NAMES[m.sound()] : "")},
           {"Helper", helper ? "Installed" : "Calls, SMS, charging. Not installed"},
           {"Updates", m.updatesSummary()}};
         for (int i = 0; i < 5; i++) { float y = 46 + i * 56; int at = i; row(c, i, y, rows[i][0], rows[i][1], i == 4 ? 200 : 270); tap(0, y, 320, y + 56, () -> m.openMenu(at)); }
@@ -563,11 +587,20 @@ public class Main extends Activity {
           option(c, 0, 46, 56, "IPv6 on Wi-Fi", (off ? "Off" : "On") + (pending ? "..." : ""));
           boolean blue = m.blue(), bluePending = m.blueFile().exists() && !(blue ? "on" : "off").equals(m.blueDone());
           option(c, 1, 102, 56, "Blue light", (blue ? "On" : "Off") + (bluePending ? "..." : ""));
-          if (m.sel == 0) note(c, 192, "Some home routers wake the phone", "every few seconds over IPv6. Off", "saves battery then: on one phone", "standby went from 3.5 to 5 days.", "",
+          int snd = m.sound();
+          boolean soundPending = m.soundFile().exists() && !Main.SOUND[snd].equals(m.soundDone());
+          option(c, 2, 158, 56, "Sound out", Main.SOUND_NAMES[snd] + (soundPending ? "..." : ""));
+          if (m.sel == 2) {
+            String now = m.soundNow();
+            note(c, 248, now.isEmpty() ? "" : "Sound goes to: " + now, "",
+              "Stuck on the speaker, or on a", "Bluetooth device that is gone?", "Pick where it should go, then set", "it back to Auto.");
+            postInvalidateDelayed(1000); // follows the phone
+          }
+          else if (m.sel == 0) note(c, 248, "Some home routers wake the phone", "every few seconds over IPv6. Off", "saves battery then: on one phone", "standby went from 3.5 to 5 days.",
             "Wi-Fi still works, over IPv4.", "Mobile data is not changed.");
-          else note(c, 192, "The phone's own blue light for chats.", "The helper turns it off, so it does", "not mix with your colours in Lights.", "",
+          else note(c, 248, "The phone's own blue light for chats.", "The helper turns it off, so it does", "not mix with your colours in Lights.",
             "On: the phone blinks blue as well.", "Blue is still yours to pick for", "any app in Notifications.");
-          if (pending || bluePending) postInvalidateDelayed(1000);
+          if (pending || bluePending || soundPending) postInvalidateDelayed(1000);
         }
       } else if (m.screen == UPDATES) {
         title = "Updates"; right = m.updates() ? "Check now" : "";
