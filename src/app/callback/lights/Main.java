@@ -60,6 +60,9 @@ public class Main extends Activity {
   SharedPreferences up() { return getSharedPreferences("updates", MODE_PRIVATE); }
   boolean updates() { return up().getBoolean("on", false); }
   volatile boolean checking;
+  long checkStart;
+  /** Checking shows for at least a moment, or "Up to date" would just flash up. */
+  boolean busy() { return checking || SystemClock.uptimeMillis() - checkStart < 1200; }
 
   void setUpdates(boolean on) { up().edit().putBoolean("on", on).apply(); if (on) check(true); view.invalidate(); }
 
@@ -67,7 +70,7 @@ public class Main extends Activity {
   void check(boolean now) {
     if (!updates() || checking) return;
     if (!now && System.currentTimeMillis() - up().getLong("checked", 0) < 24 * 3600 * 1000L) return;
-    checking = true;
+    checking = true; checkStart = SystemClock.uptimeMillis();
     new Thread(() -> {
       String v = null;
       try {
@@ -116,7 +119,7 @@ public class Main extends Activity {
 
   String updatesSummary() {
     if (!updates()) return "Off. Lights stays offline";
-    if (checking) return "Checking...";
+    if (busy()) return "Checking...";
     List<String[]> d = downloads();
     if (!d.isEmpty()) return d.get(0)[0];
     if (latest().isEmpty()) return up().getBoolean("failed", false) ? "Could not check" : "On";
@@ -218,7 +221,7 @@ public class Main extends Activity {
 
   // ---- what the keys do ----
 
-  int count() { return screen == MENU ? 5 : screen == UPDATES ? 1 + downloads().size() : screen == BATTERY || screen == TWEAKS ? 1 : screen == HOME ? apps.size() : screen == ADD ? more.size() : screen == PEOPLE ? chats.size() : screen == QUIET ? 3 : removeRow() + 1; }
+  int count() { return screen == MENU ? 5 : screen == UPDATES ? 1 + (busy() ? 0 : downloads().size()) : screen == BATTERY || screen == TWEAKS ? 1 : screen == HOME ? apps.size() : screen == ADD ? more.size() : screen == PEOPLE ? chats.size() : screen == QUIET ? 3 : removeRow() + 1; }
 
   /** On the page of an app, calls or SMS, row 6 leads to its people. */
   boolean hasPeople() { String k = apps.get(app)[0]; return !Rule.isPerson(k) && (!k.startsWith("@") || k.equals(Events.CALL) || k.equals(Events.MISSED) || k.equals(Events.SMS)); }
@@ -552,7 +555,8 @@ public class Main extends Activity {
       } else if (m.screen == UPDATES) {
         title = "Updates"; right = m.updates() ? "Check now" : "";
         option(c, 0, 46, 56, "Updates", m.updates() ? "On" : "Off");
-        List<String[]> dl = m.downloads();
+        boolean busy = m.updates() && m.busy();
+        List<String[]> dl = busy ? new ArrayList<>() : m.downloads();
         float y = 102;
         for (int i = 0; i < dl.size(); i++, y += 56) {
           int at = i;
@@ -561,8 +565,15 @@ public class Main extends Activity {
         }
         List<String> lines = new ArrayList<>();
         if (m.updates()) {
-          if (m.checking) lines.add("Checking...");
-          else if (!dl.isEmpty()) lines.add("Then tap the file to install it.");
+          if (busy) {
+            // A turning arc while GitHub is asked.
+            float cy = y + 28;
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2.5f); p.setStrokeCap(Paint.Cap.ROUND); p.setColor(TEAL);
+            c.drawArc(new RectF(16, cy - 8, 32, cy + 8), SystemClock.uptimeMillis() % 900 * 360f / 900, 270, false, p);
+            p.setStyle(Paint.Style.FILL); p.setStrokeCap(Paint.Cap.BUTT);
+            text(c, "Checking...", 42, y + 34, 17, GREY, Paint.Align.LEFT, 250);
+            postInvalidateDelayed(16);
+          } else if (!dl.isEmpty()) lines.add("Then tap the file to install it.");
           else if (!m.latest().isEmpty()) lines.add("Up to date.");
           else if (m.up().getBoolean("failed", false)) lines.add("Could not check. Is there internet?");
           lines.add("");

@@ -1,0 +1,1 @@
+Updates: Check now shows a turning circle for a moment before it says Up to date.
