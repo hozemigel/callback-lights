@@ -1,0 +1,5 @@
+Battery page: level, draw, charging power, temperature, and since unplugged how long a full battery lasts and what wakes the phone (with the helper).
+
+Tweaks: a new page for extra settings. IPv6 on Wi-Fi moved here.
+
+The menu shows the version. The blue light fix is easier to find.

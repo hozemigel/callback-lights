@@ -415,7 +415,7 @@ public class Main extends Activity {
           {"Notifications", m.allowed ? "Colours for each app" : "Needs notification access"},
           {"Battery", Events.read(new File(BAT, "capacity")) + " %, " + (Events.read(new File(BAT, "status")).equals("Charging") ? "charging " + m.charge() : "using " + m.milliamps() + " mA")},
           {"Tweaks", !helper ? "Needs the helper" : "off".equals(m.wifi()) ? "IPv6 off on Wi-Fi" : "Extra settings for the phone"},
-          {"Helper", helper ? "Installed" : "Calls, SMS, charging. Not installed"}};
+          {"Helper", helper ? "Installed" : "Stops the blue light. Not installed"}};
         for (int i = 0; i < 4; i++) { float y = 46 + i * 56; int at = i; row(c, i, y, rows[i][0], rows[i][1], 270); tap(0, y, 320, y + 56, () -> m.openMenu(at)); }
         postInvalidateDelayed(helper ? 2000 : 1000); // live battery numbers; notices when the helper is installed
         text(c, "Version " + m.version(), 16, H - 60, 15, GREY, Paint.Align.LEFT, 290);
@@ -478,7 +478,7 @@ public class Main extends Activity {
           float y = 46 + (i - m.top) * 56; int at = i; String pkg = m.apps.get(i)[0];
           tap(0, y, 320, y + 56, () -> m.open(at));
           if (pkg.equals(ADD_ROW)) { row(c, i, y, "Add to list", m.more.size() + " not in the list", 270); continue; }
-          if (pkg.equals(HELPER_ROW)) { row(c, i, y, "Calls, SMS, charging", "Install the helper", 270); continue; }
+          if (pkg.equals(HELPER_ROW)) { row(c, i, y, "Blue light, calls, SMS", "Install the helper", 270); continue; }
           Rule r = Rule.load(m, pkg);
           boolean person = Rule.isPerson(pkg); // under their app, a step in
           row(c, i, y, person ? 56 : 36, m.apps.get(i)[1], r.summary(pkg), person ? 176 : 196);
@@ -491,10 +491,10 @@ public class Main extends Activity {
       } else if (m.screen == HELPER) {
         title = "Helper"; right = "Download";
         postInvalidateDelayed(1000); // notices when the helper is installed
-        note(c, 70, "The helper adds lights for calls,", "missed calls, SMS, charging and", "battery. It runs with root rights.", "",
+        note(c, 70, "The helper turns off the phone's own", "blue light for chats, and adds calls,", "SMS and charging. It runs as root.", "",
           "1. Press Download. A white browser", "    page opens: that is normal, the", "    file is downloading.",
           "2. Wait for File downloaded at the", "    top of the screen and tap it.", "3. Install it. Then close the browser.", "",
-          "Needs internet and Untrusted", "software allowed in Settings.", "It also makes the Battery settings work.");
+          "Needs internet and Untrusted", "software allowed in Settings.", "It also makes Battery and Tweaks work.");
         tap(0, 46, 320, H - 44, m::download);
       } else if (m.screen == ADD) {
         title = "Add to list";

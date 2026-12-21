@@ -8,7 +8,8 @@ Choose what the five lights on the Commodore Callback 8020 do: which colours, ho
 <li>Steady, blink, fade or chase, with speed and brightness</li>
 <li>5 to 60 seconds, or until you have read the message</li>
 <li>Quiet hours</li>
-<li>Battery: turn IPv6 off on Wi-Fi, with the helper</li>
+<li>Battery: level, draw, charging power and temperature; with the helper also how long it lasts and what wakes the phone</li>
+<li>Tweaks: turn IPv6 off on Wi-Fi, with the helper</li>
 <li>Works entirely from the keypad</li>
 </ul>
 
