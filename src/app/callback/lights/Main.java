@@ -422,7 +422,7 @@ public class Main extends Activity {
           m.ask();
           Map<String, Integer> v = m.batteryStats();
           int since = v.getOrDefault("since", 0);
-          if (charging) note(c, 130, "Unplug the charger: from then on", "this shows where the battery goes.");
+          if (charging) note(c, 130, "Measuring starts when you", "unplug the charger.");
           else if (since < 600) note(c, 130, "Measuring since you unplugged.", "Come back in a few minutes.");
           else {
             int used = v.getOrDefault("used", 0), awake = v.getOrDefault("awake", 0);
