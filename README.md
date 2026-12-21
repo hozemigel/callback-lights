@@ -4,7 +4,7 @@ Choose what the five lights on your Commodore Callback 8020 do: which colours, h
 
 <img src="docs/list.png" width="240" alt="The list: WhatsApp with its colour, and Alex and Mia under it with their own"> <img src="docs/edit.png" width="240" alt="Settings for WhatsApp: five colours, on or off, mode, time, speed, brightness and Add a person">
 
-<img src="docs/menu.png" width="240" alt="The menu: Notifications, Battery, Tweaks and Helper, with the version at the bottom"> <img src="docs/battery.png" width="240" alt="Battery: 30 %, charging 1.7 W, battery 34 °C"> <img src="docs/tweaks.png" width="240" alt="Tweaks: IPv6 on Wi-Fi set to Off, with a short explanation">
+<img src="docs/menu.png" width="240" alt="The menu: Notifications, Battery, Tweaks, Helper and Updates, with the version next to Updates"> <img src="docs/battery.png" width="240" alt="Battery: 30 %, charging 1.7 W, battery 34 °C"> <img src="docs/tweaks.png" width="240" alt="Tweaks: IPv6 on Wi-Fi, Blue light and Sound out, with a short explanation">
 
 ## You do not need root
 
