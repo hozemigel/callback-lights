@@ -71,12 +71,12 @@ public class Main extends Activity {
 
   int milliamps() { try { return Math.abs(Integer.parseInt(Events.read(new File(BAT, "current_now")))) / 1000; } catch (NumberFormatException e) { return 0; } }
 
-  /** How fast it charges: watts, and the current in brackets. */
+  /** How fast it charges, in watts. */
   String charge() {
     int ma = milliamps();
     float volts;
     try { volts = Integer.parseInt(Events.read(new File(BAT, "voltage_now"))) / 1e6f; } catch (NumberFormatException e) { return ma + " mA"; }
-    return String.format(Locale.US, "%.1f W (%d mA)", ma * volts / 1000, ma);
+    return String.format(Locale.US, "%.1f W", ma * volts / 1000);
   }
 
   long asked;
