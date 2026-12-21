@@ -1,8 +1,0 @@
-[Unit]
-Description=Battery setting of the Lights app (IPv6 on Wi-Fi)
-
-[Path]
-PathChanged=/home/.appsupport/instance/defaultuser/data/data/app.callback.lights/files/wifi-ipv6
-
-[Install]
-WantedBy=multi-user.target

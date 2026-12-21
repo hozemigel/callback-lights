@@ -1,7 +1,0 @@
-[Unit]
-Description=Applies the IPv6 on Wi-Fi setting of the Lights app
-After=connman.service
-
-[Service]
-Type=oneshot
-ExecStart=/bin/sh /usr/libexec/callback-lights wifi

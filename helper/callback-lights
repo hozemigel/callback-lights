@@ -28,8 +28,20 @@ wifi() {
   done
   [ "$1" = on ] || tell wifi $want
 }
-# Done by systemd, one at a time.
-kick() { systemctl --no-block start callback-lights-wifi.service 2> /dev/null; }
+# Asks the loop below to apply it again.
+kick() { [ -e /run/callback-lights-wifi ] || : > /run/callback-lights-wifi; }
+
+# Applies the setting when it changes or Wi-Fi changes. Only runs while the phone is awake: sleep
+# does not wake it up.
+watch() {
+  last=
+  while sleep 3; do
+    now=$(stat -c %Y "$A/wifi-ipv6" 2> /dev/null)
+    if [ "$now" != "$last" ] || [ -e /run/callback-lights-wifi ]; then
+      rm -f /run/callback-lights-wifi; last=$now; wifi
+    fi
+  done
+}
 
 parse() {
   tell helper 1
@@ -69,7 +81,7 @@ parse() {
 
 [ "$1" = parse ] && { parse; exit; }
 [ "$1" = wifi ] && { wifi "$2"; exit; }
-kick
+watch &
 S="type='signal',interface='com.nokia.mce.signal',member="
 R="type='method_call',interface='com.nokia.mce.request',member="
 dbus-monitor --system "${R}'req_led_pattern_activate'" "${R}'req_led_pattern_deactivate'" "${S}'sig_call_state_ind'" "${S}'charger_state_ind'" "${S}'battery_status_ind'" "${S}'tklock_mode_ind'" \

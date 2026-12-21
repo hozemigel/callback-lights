@@ -118,7 +118,7 @@ Remove **Lights helper** from the phone's app grid, like any other app. The phon
 
 ### What it changes
 
-- adds `/usr/libexec/callback-lights`, a short shell script, a service that starts it with the phone, and one that applies the Battery setting when you change it
+- adds `/usr/libexec/callback-lights`, a short shell script, and a service that starts it with the phone
 - adds the **Lights helper** icon, which is there only so that you can remove the helper
 - switches off seven of the phone's own light patterns (incoming call, missed call, SMS, chat message, charging, battery full, battery low), so the two don't fight over the lights
 - only if you choose it on the Battery page: turns IPv6 off for your Wi-Fi networks. Removing the helper turns it back on for the networks in range

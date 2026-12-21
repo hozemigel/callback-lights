@@ -1,0 +1,1 @@
+Fixes the helper of 1.9: it could stop the phone from starting. The Battery setting now works without the extra system service.
