@@ -22,7 +22,7 @@ Only an optional extra, the *helper*, runs with root rights. It is one more file
 | Charging, battery full, battery low | – | ✅ |
 | Turns off the phone's own blue light for chat messages (can be turned back on) | – | ✅ |
 | Battery: how long it lasts, what uses it, temperature | level and draw only | ✅ |
-| Tweaks: IPv6 off on Wi-Fi, phone's blue light on or off | – | ✅ |
+| Tweaks: IPv6 off on Wi-Fi, phone's blue light, sound out (speaker or Bluetooth) | – | ✅ |
 | **Runs with root rights** | **No** | **Yes** |
 
 Without the helper those six rows simply don't appear in Notifications, and the phone's own lights for them keep working as before.
@@ -37,7 +37,7 @@ Without the helper those six rows simply don't appear in Notifications, and the 
 - 5 to 60 seconds, or until you have read the message
 - Quiet hours
 - Battery: level, draw, charging power and temperature; with the helper also how long it lasts and what wakes the phone
-- Tweaks: turn IPv6 off on Wi-Fi (see [Battery](#battery)), or bring back the phone's own blue light, with the helper
+- Tweaks, with the helper: turn IPv6 off on Wi-Fi (see [Battery](#battery)), bring back the phone's own blue light, or send sound to the speaker or Bluetooth when it gets stuck (see [Sound out](#sound-out))
 - Updates: off unless you turn it on; then it tells you when a new version is out
 - Works entirely from the keypad
 
@@ -66,7 +66,7 @@ There are two files. Most people need only the first.
 
 1. Download `lights.apk` from [Releases](../../releases/latest) and put it on the phone, for example in Downloads over USB.
 2. Open it on the phone and install it. If the phone refuses, look for **Untrusted software** in Settings and allow it.
-3. Open **Lights**. It starts with **Notifications**, **Battery**, **Tweaks**, **Helper** and **Updates**, and shows its version at the bottom. Open **Notifications** and press OK. Choose **Lights** in the list, turn access on and choose **Allow**.
+3. Open **Lights**. It starts with **Notifications**, **Battery**, **Tweaks**, **Helper** and **Updates**, and shows its version next to Updates. Open **Notifications** and press OK. Choose **Lights** in the list, turn access on and choose **Allow**.
 4. Pick an app, pick its colours, and try them with **Test**.
 
 **For one person:** open the app in the list (or Calls, Missed call or SMS, with the helper), choose **Add a person**, allow contacts and pick who it is. Type the name on the keypad to search, as in an old text message (6 is M, 6 twice is N), or use left and right to jump from letter to letter. They start with the lights of that row, and then you change the colours. Everyone else keeps the usual ones. Groups, and people who are not in your contacts, are offered once they have written to you.
@@ -129,6 +129,17 @@ Remove **Lights helper** from the phone's app grid, like any other app. The phon
 - adds the **Lights helper** icon, which is there only so that you can remove the helper
 - switches off seven of the phone's own light patterns (incoming call, missed call, SMS, chat message, charging, battery full, battery low), so the two don't fight over the lights
 - only if you choose it on the Tweaks page: turns IPv6 off for your Wi-Fi networks. Removing the helper turns it back on for the networks in range
+- only if you choose it on the Tweaks page: turns the phone's own blue light for chats back on, or asks the phone to prefer the speaker or Bluetooth for sound. Removing the helper lets the phone decide again
+
+## Sound out
+
+Sometimes sound stays on the phone speaker after headphones or a car radio connect over Bluetooth, or stays on a Bluetooth device that is gone. **Tweaks**, **Sound out** fixes that by hand:
+
+- **Auto**: the phone decides, as always
+- **Speaker**: sound goes to the phone speaker
+- **Bluetooth**: sound goes to the connected Bluetooth device
+
+The page shows where sound goes right now. Set it back to **Auto** once sound is where it should be, or Speaker stays on even when you connect headphones. It needs the helper, which asks the phone's own sound manager (ohmd) to prefer that output. Tested with Bluetooth headphones; not yet with a car radio or during calls.
 
 ## Battery
 

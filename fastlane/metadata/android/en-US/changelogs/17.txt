@@ -1,1 +1,1 @@
-Tweaks: the phone's own blue light for chats can be turned back on. The helper page explains it.
+Tweaks: Sound out (Auto, Speaker, Bluetooth) for when sound gets stuck, and the phone's own blue light can be turned back on. The version is shown next to Updates.
