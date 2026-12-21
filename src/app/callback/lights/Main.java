@@ -583,11 +583,11 @@ public class Main extends Activity {
           if (charging) note(c, 130, "When you unplug the charger, this", "page will show how long the battery", "lasts and what uses it.");
           else if (since < 600) note(c, 130, "How long the battery lasts and what", "uses it will show here in 10 minutes.");
           else {
-            int used = v.getOrDefault("used", 0), awake = v.getOrDefault("awake", 0);
+            int used = Math.max(0, v.getOrDefault("used", 0)), awake = v.getOrDefault("awake", 0), sleeps = v.getOrDefault("sleeps", 0);
             String[] names = {"wifi", "mobile", "battery", "alarm", "other"}, words = {"Wi-Fi", "Mobile network", "Battery check", "Alarms", "Other things"};
             int all = 0, top = 0;
             for (int i = 0; i < 5; i++) { int n = v.getOrDefault(names[i], 0); all += n; if (n > v.getOrDefault(names[top], 0)) top = i; }
-            String lasts = "after 1 h";
+            String lasts = "Not known yet"; // needs an hour and 2 % used
             if (used >= 2 && since >= 3600) {
               float life = 100 / (used * 3600f / since);
               lasts = life >= 48 ? String.format(Locale.US, "%.1f days", life / 24) : Math.round(life) + " hours";
@@ -598,7 +598,7 @@ public class Main extends Activity {
               "Battery used", used + " %",
               "Full battery lasts", lasts,
               "Sleeping", Math.max(0, 100 - Math.round(awake * 100f / since)) + " % of the time",
-              "Wake-ups", Math.round(all * 3600f / since) + " an hour",
+              "Wake-ups", Math.round(sleeps * 3600f / since) + " an hour", // real ones: each sleep ends in one
               "Mostly from", all > 0 ? words[top] : "–");
           }
         }

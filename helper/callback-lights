@@ -70,9 +70,12 @@ snap() {
   for w in /sys/class/wakeup/*; do echo "W $(cat $w/wakeup_count) $(cat $w/name)"; done
 }
 unplugged() { snap >| $U; }
+charging() { case "$(cat $B/status)" in Charging|Full) echo yes ;; *) echo no ;; esac; }
 
 stats() {
   [ -e $U ] || return 0
+  # Fuller than at the start: it was charged while we did not see it. Counts from now.
+  [ "$(cat $B/capacity)" -gt "$(sed -n '1s/.* P //p' $U)" ] 2> /dev/null && unplugged
   snap | awk -v base=$U '
     function kind(n) {
       if (n ~ /WLAN|[Ww]lan|[Ww]ifi/) return "wifi"
@@ -95,8 +98,13 @@ stats() {
 watch() {
   last= asked= bluelast= soundlast=start
   # Started unplugged (after a restart, say): counts from now.
-  [ -e $U ] || [ "$(cat $B/status)" = Charging ] || [ "$(cat $B/status)" = Full ] || unplugged
+  plugged=$(charging)
+  [ -e $U ] || [ $plugged = yes ] || unplugged
   while sleep 3; do
+    # Taken off the charger, also when the phone's own signal for it was missed.
+    now_plugged=$(charging)
+    [ $plugged = yes ] && [ $now_plugged = no ] && unplugged
+    plugged=$now_plugged
     # The Battery page is open and asks for fresh numbers.
     a=$(stat -c %Y "$A/battery-ask" 2> /dev/null)
     [ "$a" != "$asked" ] && { asked=$a; stats; }

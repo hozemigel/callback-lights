@@ -1,0 +1,1 @@
+Battery: counts from the right moment after a restart or a missed unplug, wake-ups are real wake-ups from sleep, and the estimate says Not known yet until it is.
