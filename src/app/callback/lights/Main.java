@@ -98,6 +98,8 @@ public class Main extends Activity {
     return v;
   }
 
+  String version() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (PackageManager.NameNotFoundException e) { return ""; } }
+
   static String duration(int s) { int h = s / 3600, m = s / 60 % 60; return h > 0 ? h + " h " + m + " min" : m + " min"; }
 
   @Override protected void onPause() { super.onPause(); Player.stop("test"); }
@@ -413,6 +415,7 @@ public class Main extends Activity {
           {"Helper", helper ? "Installed" : "Calls, SMS, charging. Not installed"}};
         for (int i = 0; i < 4; i++) { float y = 46 + i * 56; int at = i; row(c, i, y, rows[i][0], rows[i][1], 270); tap(0, y, 320, y + 56, () -> m.openMenu(at)); }
         postInvalidateDelayed(helper ? 2000 : 1000); // live battery numbers; notices when the helper is installed
+        text(c, "Version " + m.version(), 16, H - 60, 15, GREY, Paint.Align.LEFT, 290);
       } else if (m.screen == BATTERY) {
         title = "Battery";
         postInvalidateDelayed(2000); // live numbers
