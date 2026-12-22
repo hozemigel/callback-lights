@@ -8,6 +8,7 @@ Choose what the five lights on the Commodore Callback 8020 do: which colours, ho
 <li>Steady, blink, fade or chase, with speed and brightness</li>
 <li>5 to 60 seconds, or until you have read the message</li>
 <li>Quiet hours</li>
+<li>Front screen, with the helper: clock, music, weather, messages and calls in retro dots on the outer screen</li>
 <li>Battery: level, draw, charging power and temperature; with the helper also how long it lasts and what wakes the phone</li>
 <li>Tweaks: turn IPv6 off on Wi-Fi, with the helper</li>
 <li>Works entirely from the keypad</li>
@@ -17,6 +18,6 @@ Install the app and allow notification access. No root needed.
 
 An optional helper adds calls, missed calls, SMS, charging and battery, and turns off the phone's own blue light for chat messages. It runs with root rights on the Sailfish OS side of the phone and is not part of this app: the app only opens its download link from GitHub in the browser. Read the warnings in the README before you install it.
 
-The app has no internet permission. It uses only which app a notification came from, its title and chat ID (to tell who wrote). It does not read the message itself.
+The app goes online only if you turn on Updates (GitHub) or pick a city for the weather on the front screen (open-meteo.com). It uses only which app a notification came from, its title and chat ID (to tell who wrote). It does not read the message itself.
 
 Unofficial. Not made or endorsed by Commodore or Jolla.

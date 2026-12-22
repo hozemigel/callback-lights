@@ -54,8 +54,107 @@ sound() {
   tell sound $want
   route
 }
-# Where sound goes now, for the Tweaks page.
-route() { r=$($R ActiveRoutes 2> /dev/null | cut -d'"' -f2) && [ -n "$r" ] && tell route "$r"; }
+# Where sound goes now, for the Tweaks page, and whether a Bluetooth device is there to send it to.
+route() {
+  r=$($R ActiveRoutes 2> /dev/null | cut -d'"' -f2) && [ -n "$r" ] && tell route "$r"
+  r=$($R Routes 2> /dev/null | grep -o '"bluetootha2dp" [0-9]*' | cut -d' ' -f2) && [ -n "$r" ] && ready "$r"
+}
+# From the type the phone gives for Bluetooth sound: 1 << 25 = can be used now.
+ready() { if [ $(($1 & 33554432)) = 0 ]; then tell bluetooth no; else tell bluetooth yes; fi; }
+
+# ---- Front screen: as chosen on its page in the app ----
+# The phone's home screen (lipstick) shows there the page named in the user's own settings (dconf).
+# On puts ours there, off brings back the phone's own. What else was chosen is read by the page itself.
+FRONT=@FRONT@ # put in when the rpm is built: a new page has a new name, or the phone would go on showing the old one
+VIEW=/desktop/lipstick-jolla-home/aux_display_view
+OURS=/apps/lights-cover
+user() { runuser -u defaultuser -- env HOME=/home/defaultuser XDG_RUNTIME_DIR=/run/user/100000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/100000/dbus/user_bus_socket "$@"; }
+conf() { user dconf "$@"; }
+choice() { sed -n "s/^$1=//p" "$A/front" 2> /dev/null | head -n 1 | head -c 4000 | tr -d '\000-\037\\"'; }
+front() {
+  id=$(choice id | tr -dc 0-9)
+  if [ "$(choice view)" = on ] && [ "$(cat "$D/front" 2> /dev/null)" != "failed $id" ]; then
+    # Its two small programs: the volume keys while the phone is shut, and the charger's cable.
+    systemctl start callback-lights-keys callback-lights-cable
+    for k in apps names message quiet place; do conf write "$OURS/$k" "\"$(choice $k)\"" || return; done
+    # Someone may have a page of their own there: kept, to be put back.
+    there=$(conf read $VIEW)
+    case "$there" in
+      *callback-lights/front-*) ;;
+      ''|"$(conf read -d $VIEW)") conf reset $OURS/before || return ;;
+      *) conf write $OURS/before "$there" || return ;;
+    esac
+    [ -n "$shown" ] || { conf reset $OURS/alive || return; asks=0; }
+    conf write $VIEW "\"$FRONT/Main.qml\"" || return # before the user's session is there: again in a moment
+    shown=yes
+    tell front "on $id"
+  else
+    shown=
+    back || return
+    systemctl stop callback-lights-keys callback-lights-cable
+    [ "$(cat "$D/front" 2> /dev/null)" = "failed $id" ] || tell front "off $id"
+  fi
+  return 0
+}
+# What was there before comes back: the owner's own page, else the phone's.
+back() {
+  case "$(conf read $VIEW)" in *callback-lights/front-*) ;; *) return 0 ;; esac
+  was=$(conf read $OURS/before)
+  if [ -n "$was" ]; then conf write $VIEW "$was"; else conf reset $VIEW; fi
+}
+# The page runs inside the home screen. Should that ever keep restarting with it (three starts in three
+# minutes), or the page not come up at all (another version of the phone's system, say), the former one
+# comes back, and stays until something is chosen again in the app.
+guard() {
+  [ -n "$shown" ] || return
+  if [ -z "$home" ] || [ ! -d "/proc/$home" ]; then
+    home=; for p in $(pidof lipstick); do [ "$(stat -c %U /proc/$p)" = defaultuser ] && home=$p; done # not a guest's
+    [ -n "$home" ] || { rescue; return; }
+    start3=$start2; start2=$start1; start1=$(cut -d. -f1 /proc/uptime)
+    [ -n "$start3" ] && [ $((start1 - start3)) -lt 180 ] && { failed && begin appsupport; return; }
+    conf reset $OURS/alive; asks=0
+  fi
+  # The page puts "alive" back as soon as it is there. It has a minute and a half.
+  [ -n "$asks" ] || return
+  asks=$((asks + 1))
+  if [ "$(conf read $OURS/alive)" = "'yes'" ]; then asks=; elif [ $asks -gt 30 ]; then failed; fi
+}
+# After three starts in three minutes the phone itself gives up on its home screen. If they went by too
+# fast to be counted above, it is brought back here, with the former page.
+rescue() {
+  user systemctl --user -q is-failed lipstick || return
+  failed || return
+  user systemctl --user reset-failed lipstick
+  begin lipstick appsupport
+}
+# When the home screen falls, Android goes with it, and the phone does not start that again.
+begin() { user systemctl --user --no-block start "$@"; }
+failed() {
+  back || return
+  shown= home= asks= start1= start2= start3=
+  systemctl stop callback-lights-keys callback-lights-cable
+  tell front "failed $(choice id | tr -dc 0-9)"
+  return 0
+}
+# Tells the page that a charger's cable is in, the moment the phone feels it: the phone itself says
+# "charging" about 1.5 s later. The file is there while something that gives power is plugged in.
+# Sleeps until the USB-C port changes.
+cable() {
+  F=/run/callback-lights-cable; T=/sys/class/typec
+  look() {
+    # Not for a headset or a stick: those take power from the phone.
+    role=; acc=
+    [ -d $T/port0-partner ] && { read -r role < $T/port0/power_role; read -r acc < $T/port0-partner/accessory_mode; }
+    case "$role/$acc" in *"[sink]"*/none) : >| $F ;; *) rm -f $F ;; esac
+  }
+  look
+  udevadm monitor --kernel --subsystem-match=typec | while read -r l; do
+    case $l in
+      *" add "*port0-partner*) look ;;
+      *" remove "*port0-partner*) rm -f $F ;;
+    esac
+  done
+}
 
 # Asks the loop below to apply it again.
 kick() { [ -e /run/callback-lights-wifi ] || : > /run/callback-lights-wifi; }
@@ -96,7 +195,8 @@ stats() {
 # Applies the setting when it changes or Wi-Fi changes. Only runs while the phone is awake: sleep
 # does not wake it up.
 watch() {
-  last= asked= bluelast= soundlast=start
+  last= asked= bluelast= soundlast=start frontlast=start
+  shown= home= asks= start1= start2= start3=
   # Early after a restart the battery reads -1 for a while: wait for it, a minute at most.
   i=0; while [ "$(cat $B/capacity)" -lt 0 ] 2> /dev/null && [ $i -lt 20 ]; do sleep 3; i=$((i + 1)); done
   # Started unplugged (after a restart, say): counts from now.
@@ -118,6 +218,9 @@ watch() {
     [ "$b" != "$bluelast" ] && { bluelast=$b; [ -n "$b" ] && blue; }
     o=$(stat -c %Y "$A/sound" 2> /dev/null)
     [ "$o" != "$soundlast" ] && { soundlast=$o; [ -n "$o" ] && sound || route; }
+    f=$(stat -c '%Y %i' "$A/front" 2> /dev/null)
+    if [ "$f" != "$frontlast" ] || { [ -d "$D" ] && [ ! -e "$D/front" ]; }; then front && frontlast=$f; fi
+    guard
   done
 }
 
@@ -141,7 +244,12 @@ parse() {
       # Sound moved to another output: the Tweaks page shows where.
       # Each change comes as a name and its type; the one marked active (1 << 27) and output (1) is it.
       *member=AudioRouteChanged*) what=routed ;;
-      uint32*) [ "$what" = routed ] && [ -n "$rname" ] && [ $(( ${line##* } & 134217729 )) = 134217729 ] && tell route "$rname"; rname= ;;
+      uint32*)
+        if [ "$what" = routed ] && [ -n "$rname" ]; then
+          [ $(( ${line##* } & 134217729 )) = 134217729 ] && tell route "$rname"
+          [ "$rname" = bluetootha2dp ] && ready "${line##* }"
+        fi
+        rname= ;;
       signal*|method*) what= ;;
       'string "LineIdentification"'|'string "Sender"') next=$want; what= ;;
       variant*string*)
@@ -165,6 +273,7 @@ parse() {
 
 [ "$1" = parse ] && { parse; exit; }
 [ "$1" = wifi ] && { wifi "$2"; exit; }
+[ "$1" = cable ] && { cable; exit; }
 [ "$1" = sound-auto ] && { $R Prefer suu speaker 1 0; $R Prefer suu bluetootha2dp 145 0; exit 0; } > /dev/null 2>&1
 watch &
 S="type='signal',interface='com.nokia.mce.signal',member="

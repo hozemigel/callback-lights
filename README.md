@@ -1,16 +1,16 @@
 # Lights for the Callback 8020
 
-Choose what the five lights on your Commodore Callback 8020 do: which colours, how they move and for how long, separately for every app and, if you like, for single people.
+Choose what the five lights on your Commodore Callback 8020 do: which colours, how they move and for how long, separately for every app and, if you like, for single people. And, if you like, give the front screen a new look in retro dots.
 
 <img src="docs/list.png" width="240" alt="The list: WhatsApp with its colour, and Alex and Mia under it with their own"> <img src="docs/edit.png" width="240" alt="Settings for WhatsApp: five colours, on or off, mode, time, speed, brightness and Add a person">
 
-<img src="docs/menu.png" width="240" alt="The menu: Notifications, Battery, Tweaks, Helper and Updates, with the version next to Updates"> <img src="docs/battery.png" width="240" alt="Battery: 30 %, charging 1.7 W, battery 34 °C"> <img src="docs/tweaks.png" width="240" alt="Tweaks: IPv6 on Wi-Fi, Blue light and Sound out, with a short explanation">
+<img src="docs/menu.png" width="240" alt="The menu: Notifications, Front screen, Battery, Tweaks, Helper and Updates, with the version next to Updates"> <img src="docs/battery.png" width="240" alt="Battery: 30 %, charging 1.7 W, battery 34 °C"> <img src="docs/tweaks.png" width="240" alt="Tweaks: IPv6 on Wi-Fi, Blue light and Sound out, with a short explanation">
 
 ## You do not need root
 
 **Install the APK, allow notification access, done.** No root, no developer mode.
 
-Only an optional extra, the *helper*, runs with root rights. It is one more file to open and install, and it adds six more events:
+Only an optional extra, the *helper*, runs with root rights. It is one more file to open and install, and it adds six more events and the [front screen](#front-screen):
 
 | | APK only | APK + helper |
 |---|:---:|:---:|
@@ -21,6 +21,7 @@ Only an optional extra, the *helper*, runs with root rights. It is one more file
 | SMS | – | ✅ |
 | Charging, battery full, battery low | – | ✅ |
 | Turns off the phone's own blue light for chat messages (can be turned back on) | – | ✅ |
+| Front screen: clock, music, weather, messages and calls in retro dots | – | ✅ |
 | Battery: how long it lasts, what uses it, temperature | level and draw only | ✅ |
 | Tweaks: IPv6 off on Wi-Fi, phone's blue light, sound out (speaker or Bluetooth) | – | ✅ |
 | **Runs with root rights** | **No** | **Yes** |
@@ -36,6 +37,7 @@ Without the helper those six rows simply don't appear in Notifications, and the 
 - Steady, blink, fade or chase, with speed and brightness
 - 5 to 60 seconds, or until you have read the message
 - Quiet hours
+- Front screen, with the helper: clock, music, weather, messages and calls in retro dots on the outer screen (see [Front screen](#front-screen))
 - Battery: level, draw, charging power and temperature; with the helper also how long it lasts and what wakes the phone
 - Tweaks, with the helper: turn IPv6 off on Wi-Fi (see [Battery](#battery)), bring back the phone's own blue light, or send sound to the speaker or Bluetooth when it gets stuck (see [Sound out](#sound-out))
 - Updates: off unless you turn it on; then it tells you when a new version is out
@@ -51,7 +53,7 @@ There are two files. Most people need only the first.
 |---|---|---|
 | File | `lights.apk` | `lights-helper.rpm` |
 | Icon | five coloured bars | a grey gear |
-| What it is for | you choose the colours here | lets Lights see calls, SMS, charging and the battery, and turns off the phone's own lights for them |
+| What it is for | you choose the colours here | lets Lights see calls, SMS, charging and the battery, turns off the phone's own lights for them, and shows the front screen if you turn it on |
 | Do you open it? | yes, whenever you want to change something | no, nothing happens when you open it |
 | What it asks for | notification access, the first time. Contacts, only when you add a person | nothing in the app itself. You only confirm the installation |
 | When it works | all the time, in the background | all the time, in the background |
@@ -66,12 +68,12 @@ There are two files. Most people need only the first.
 
 1. Download `lights.apk` from [Releases](../../releases/latest) and put it on the phone, for example in Downloads over USB.
 2. Open it on the phone and install it. If the phone refuses, look for **Untrusted software** in Settings and allow it.
-3. Open **Lights**. It starts with **Notifications**, **Battery**, **Tweaks**, **Helper** and **Updates**, and shows its version next to Updates. Open **Notifications** and press OK. Choose **Lights** in the list, turn access on and choose **Allow**.
+3. Open **Lights**. It starts with **Notifications**, **Front screen**, **Battery**, **Tweaks**, **Helper** and **Updates**, and shows its version next to Updates. Open **Notifications** and press OK. Choose **Lights** in the list, turn access on and choose **Allow**.
 4. Pick an app, pick its colours, and try them with **Test**.
 
 **For one person:** open the app in the list (or Calls, Missed call or SMS, with the helper), choose **Add a person**, allow contacts and pick who it is. Type the name on the keypad to search, as in an old text message (6 is M, 6 twice is N), or use left and right to jump from letter to letter. They start with the lights of that row, and then you change the colours. Everyone else keeps the usual ones. Groups, and people who are not in your contacts, are offered once they have written to you.
 
-Quiet hours are on from 23:00 to 07:00 until you change them, so nothing lights up at night.
+Quiet hours are on from 23:00 to 07:00 until you change them, so the lights stay off at night. A new message does not light the front screen then either. Calls and alarms still do.
 
 Keys: up and down move, left and right change a value, OK switches a colour on or off. The left key under the screen is Back, the right one is Test.
 
@@ -81,7 +83,7 @@ It adds calls, missed calls, SMS, charging and battery, and turns off the phone'
 
 ### Read this first
 
-- **It runs with full rights (root).** Android apps can't see calls or SMS on this phone, so the helper works on the Sailfish side. Nothing is unlocked or flashed. It is a short script, and you can read it in [`helper/`](helper).
+- **It runs with full rights (root).** Android apps can't see calls or SMS on this phone, so the helper works on the Sailfish side. Nothing is unlocked or flashed. It is a short script, with one small program for the front screen, and you can read both in [`helper/`](helper).
 - **Warranty.** The phone warns that untrusted software may void your warranty, and that damage from it is not covered.
 - **Lockdown.** Commodore warns that changing or removing the phone's built-in protections, such as social media or browser blocking, locks the phone down: only Phone, Messages and Settings work until a factory reset, which erases your data. The helper does not touch those protections, and it has not caused a lockdown on the phone it was made on. Nobody can promise how a future update will behave, so back up first.
 
@@ -110,14 +112,14 @@ devel-su rpm -U lights-helper.rpm
 - **You don't start it.** It is already working when the installation ends.
 - **Nothing happens when you open Lights helper.** That is normal, it has no screen. If the phone shows a question about permissions, it makes no difference what you answer: the helper does not work through that icon.
 - **It works all the time**, not only the first time, until you remove it.
-- **Keep it installed.** If you remove it, calls, SMS, charging and battery disappear from Lights, and the phone's own lights come back.
+- **Keep it installed.** If you remove it, calls, SMS, charging, battery and the front screen disappear from Lights, and the phone's own lights and outer screen come back.
 - **Colours are chosen in Lights**, not in the helper.
 
 ### Update it
 
-Open **Helper** in Lights and press **Update**: it downloads the newest `lights-helper.rpm`. Tap it to install. Since 1.9.4 it carries the app too, so this one file updates both. Your settings stay. A helper from version 1.6 is replaced too.
+Open **Updates** in Lights and turn it on. Lights then tells you when a new version is out. Press OK on it to download, then tap the file to install it. With the helper that is `lights-helper.rpm`: it carries the app too, so this one file updates both. Your settings stay.
 
-With **Updates** turned on, Lights tells you when a new version is out. Press OK on it to download, then tap the file to install it.
+If you updated only the app, **Helper** shows **Update** until the helper is as new as the app.
 
 ### Remove it
 
@@ -126,10 +128,43 @@ Remove **Lights helper** from the phone's app grid, like any other app. The phon
 ### What it changes
 
 - adds `/usr/libexec/callback-lights`, a short shell script, and a service that starts it with the phone
+- only if you turn on **Front screen**: shows its own page on the outer screen instead of the phone's, and runs two small services for it (volume keys and charger cable). Turning it off, or removing the helper, brings the phone's own back
 - adds the **Lights helper** icon, which is there only so that you can remove the helper
 - switches off seven of the phone's own light patterns (incoming call, missed call, SMS, chat message, charging, battery full, battery low), so the two don't fight over the lights
 - only if you choose it on the Tweaks page: turns IPv6 off for your Wi-Fi networks. Removing the helper turns it back on for the networks in range
 - only if you choose it on the Tweaks page: turns the phone's own blue light for chats back on, or asks the phone to prefer the speaker or Bluetooth for sound. Removing the helper lets the phone decide again
+
+## Front screen
+
+**Front screen** in Lights gives the outer screen of the closed phone a new look: clock, date and battery, music, weather, messages, missed calls, calls, alarms and charging, all in retro dots. It is off until you turn it on, and turning it off brings back the phone's own screen. It needs the helper.
+
+<img src="docs/front.png" width="548" alt="Eight pages of the front screen: clock, a WhatsApp message with a count, CLEAR?, a missed call, music, weather in Zagreb, a snoozed alarm and a WhatsApp call">
+
+With the phone closed, the volume keys do this (**Help** on the Front screen page of Lights shows it too, with pictures):
+
+| | Volume up | Volume down |
+|---|---|---|
+| Clock, weather and other pages | next page | previous page |
+| Message or missed call | next page | asks **CLEAR?** Volume down again clears it, volume up or waiting keeps it |
+| Music | next song, held: next page | previous song, held: previous page |
+| Alarm | snooze | snooze |
+
+In Lights you choose:
+
+- **Apps**: all of them, or **My apps**, only those whose lights are on in Notifications. That keeps out news you don't need. Calls always show
+- **Names**: shown, or hidden, so that only the app and the number of messages can be read from the closed phone. The text of a message never shows
+- **New message**: lights the closed phone for about ten seconds, or stays dark until you press a volume key. In quiet hours, and while the phone is set to **Do not disturb**, it always stays dark
+- **Weather**: your city, or off
+
+What Android itself keeps silent, such as a muted chat, does not show there, and neither does what stays for as long as an app runs, such as a VPN. The lights leave those out too.
+
+Clearing a message there is the same as swiping it away on the open phone. The clock follows the phone's setting for 12 or 24 hours. Weather is in °C, or in °F for a city in a country that uses it; if you have set a unit for the phone's own weather, that one is used.
+
+The phone's own page also has signal bars and a sign for the privacy switch; this one does not. The colour you pick for the outer screen in the phone's settings is only for the phone's own page.
+
+The page runs inside the phone's home screen. If the home screen ever kept restarting with it, or the page did not come up, after a system update for example, the helper would put the phone's own page back by itself, and start the home screen and Android again if they had stopped.
+
+Weather data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0).
 
 ## Sound out
 
@@ -139,7 +174,7 @@ Sometimes sound stays on the phone speaker after headphones or a car radio conne
 - **Speaker**: sound goes to the phone speaker
 - **Bluetooth**: sound goes to the connected Bluetooth device
 
-The page shows where sound goes right now. Set it back to **Auto** once sound is where it should be, or Speaker stays on even when you connect headphones. It needs the helper, which asks the phone's own sound manager (ohmd) to prefer that output. Tested with Bluetooth headphones; not yet with a car radio or during calls.
+The page shows where sound goes right now, and says so when Bluetooth is chosen but the phone has no Bluetooth device ready for sound. Set it back to **Auto** once sound is where it should be, or Speaker stays on even when you connect headphones. It needs the helper, which asks the phone's own sound manager (ohmd) to prefer that output. Tested with Bluetooth headphones; not yet with a car radio or during calls.
 
 ## Battery
 
@@ -155,7 +190,14 @@ More tweaks will come there.
 
 ## Privacy
 
-Lights goes online only if you turn on **Updates**, which is off at first. Then, at most once a day when you open Lights, it asks GitHub which release is the newest. Nothing about you or your phone is sent; GitHub sees only your IP address, as with any web page. Downloads go through the phone's browser. Android warns that notification access lets an app read and answer messages. Lights uses only which app a notification came from, its title and chat ID (to tell who wrote), whether it is silent or ongoing, and when it goes away. It does not read the message itself. Recent names are kept in memory only; the name and chat ID are saved only for the people you add, and removing the person deletes them.
+Lights goes online only for two things, both off at first:
+
+- **Updates**: at most once a day, when you open Lights, it asks GitHub which release is the newest. Nothing about you or your phone is sent; GitHub sees only your IP address, as with any web page. Downloads go through the phone's browser.
+- **Weather** on the front screen: when you look for your city, open-meteo.com gets the letters you type. After that it is asked for the forecast of that city, by its position to about a kilometre, once an hour at most and only when you look at the front screen. It sees your IP address too. Without a city nothing is asked.
+
+The front screen shows who wrote or called, and never the text of a message. With **Names** set to hidden it shows only the app. To count new messages it keeps a number for each person under a code made from the name, not the name itself.
+
+Android warns that notification access lets an app read and answer messages. Lights uses only which app a notification came from, its title and chat ID (to tell who wrote), whether it is silent or ongoing, and when it goes away. It does not read the message itself. Recent names are kept in memory only; the name and chat ID are saved only for the people you add, and removing the person deletes them.
 
 Contacts are optional. They are used to show you the list and to find out whose number is calling, or which messenger name belongs to the person you picked. If you don't allow them, everything else works.
 
@@ -163,11 +205,11 @@ The system announces an SMS together with its text, so the text does pass throug
 
 ## Good to know
 
-- Tested on one phone, with Sailfish OS 5.3.0.27. A system update may break it. Starting again after a restart has not been tested yet.
+- Tested on one phone, with Sailfish OS 5.3.0.27. A system update may break it.
 - Calls, missed calls and SMS have been tested with simulated events, not yet with a SIM card.
 - One thing plays at a time and the newest wins. If a message interrupts a light that was on "until read", that light does not come back. Charging does.
 - "Until read" moves for ten minutes, then stays lit, to spare the battery. For SMS it ends when the phone is unlocked.
-- Battery: in a 17 hour test Lights used about 9 seconds of CPU time in all. See the [battery test](docs/battery.md).
+- Battery: in a 17 hour test Lights used about 9 seconds of CPU time in all. See the [battery test](docs/battery.md). The front screen is newer than that test. It draws only while the outer screen is lit, about ten seconds at a time.
 
 ## Build
 
@@ -179,7 +221,7 @@ You need a JDK and the Android SDK with build-tools 36.0.0 and platform android-
 
 The result is `out/lights.apk`, signed with a throwaway test key unless you set `KEYSTORE` and `KEYSTORE_PASS`. Android won't install it over a release signed with another key.
 
-`helper/build.sh` makes `out/lights-helper.rpm`, with `out/lights.apk` inside, so build the app first. It needs Docker.
+`helper/build.sh` makes `out/lights-helper.rpm`, with `out/lights.apk` inside, so build the app first. It needs Docker, and compiles the one small program in it (`helper/keys.c`) there too. The front screen is in `helper/front/`; `node dev/front-preview.js` makes the small pictures of it for the app.
 
 `PHONE=<ip> dev/install.sh` installs the app and the helper over SSH. It needs root login by key.
 

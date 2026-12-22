@@ -31,7 +31,7 @@ class Rule {
     return prefs(c).contains("l:" + pkg) ? (Boolean) prefs(c).getBoolean("l:" + pkg, true) : null;
   }
 
-  static void list(Context c, String pkg, boolean on) { prefs(c).edit().putBoolean("l:" + pkg, on).apply(); }
+  static void list(Context c, String pkg, boolean on) { prefs(c).edit().putBoolean("l:" + pkg, on).apply(); Front.changed(c); }
 
   // A person or group in one app has a rule of their own, under "package/chat". Package names have no slash.
 
@@ -66,7 +66,7 @@ class Rule {
 
   static void addPerson(Context c, String key, String name) { prefs(c).edit().putString("n:" + key, name).apply(); }
 
-  static void removePerson(Context c, String key) { prefs(c).edit().remove("n:" + key).remove("r:" + key).apply(); }
+  static void removePerson(Context c, String key) { prefs(c).edit().remove("n:" + key).remove("r:" + key).apply(); Front.changed(c); }
 
   static Rule load(Context c, String pkg) {
     Rule r = new Rule();
@@ -91,6 +91,7 @@ class Rule {
 
   void save(Context c, String pkg) {
     prefs(c).edit().putString("r:" + pkg, lamps + "," + mode + "," + time + "," + speed + "," + level + "," + (on ? 1 : 0)).apply();
+    Front.changed(c);
   }
 
   static String time(int t, String pkg) {
@@ -113,6 +114,13 @@ class Rule {
       return t / p % Integer.bitCount(lamps) == before ? 1 : 0;
     }
     return 1;
+  }
+
+  /** Quiet hours for the front screen, as "23-7"; empty when off. */
+  static String quiet(Context c) {
+    SharedPreferences p = prefs(c);
+    int from = p.getInt("from", 23), to = p.getInt("to", 7);
+    return !p.getBoolean("quiet", true) || from == to ? "" : from + "-" + to;
   }
 
   /** Milliseconds until quiet hours begin; 0 while they last, -1 when off. */

@@ -1,0 +1,9 @@
+# Started and stopped by the helper, with the front screen of the Lights app.
+[Unit]
+Description=Charger cable for the front screen of the Lights app
+
+[Service]
+ExecStart=/bin/sh /usr/libexec/callback-lights cable
+ExecStopPost=/bin/rm -f /run/callback-lights-cable
+Restart=always
+RestartSec=5

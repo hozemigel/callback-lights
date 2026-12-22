@@ -1,0 +1,100 @@
+package app.callback.lights;
+
+import android.content.Context;
+import java.io.*;
+import java.net.*;
+import java.util.*;
+import org.json.*;
+
+/**
+ * The front screen, as chosen here. It is drawn on the Sailfish side: the helper reads this file, hands the
+ * choices to the phone's home screen and says in events/front what it has done.
+ */
+class Front {
+  /** mine: only apps with lights on. dark: a new message does not light the closed phone. */
+  boolean on, mine, hidden, dark;
+  /** Name|latitude|longitude, and |F where Fahrenheit is usual. Without weather place is empty; city stays, to come back to. */
+  String place = "", city = "", apps = "all", quiet = "", id = "";
+
+  static File file(Context c) { return new File(c.getFilesDir(), "front"); }
+
+  static Front load(Context c) {
+    Front f = new Front();
+    try (BufferedReader b = new BufferedReader(new FileReader(file(c)))) {
+      for (String l; (l = b.readLine()) != null; ) {
+        String v = l.substring(l.indexOf('=') + 1);
+        switch (l.substring(0, Math.max(0, l.indexOf('=')))) {
+          case "id": f.id = v; break;
+          case "view": f.on = v.equals("on"); break;
+          case "apps": f.apps = v; f.mine = !v.equals("all"); break;
+          case "names": f.hidden = v.equals("hidden"); break;
+          case "message": f.dark = v.equals("dark"); break;
+          case "quiet": f.quiet = v; break;
+          case "place": f.place = v; break;
+          case "city": f.city = v; break;
+        }
+      }
+    } catch (IOException e) { } // nothing chosen yet
+    return f;
+  }
+
+  /** In one move, as the helper may be reading it. */
+  boolean save(Context c) {
+    id = String.valueOf(System.currentTimeMillis());
+    apps = mine ? mine(c) : "all";
+    quiet = Rule.quiet(c);
+    File f = new File(c.getFilesDir(), "front.new");
+    try (FileWriter w = new FileWriter(f)) {
+      w.write("id=" + id + "\nview=" + (on ? "on" : "off") + "\napps=" + apps + "\nnames=" + (hidden ? "hidden" : "shown")
+        + "\nmessage=" + (dark ? "dark" : "lights") + "\nquiet=" + quiet + "\nplace=" + place + "\ncity=" + city + "\n");
+    } catch (IOException e) { return false; }
+    return f.renameTo(file(c));
+  }
+
+  /** What the helper says: on, off or failed, and for which choice. Empty from a helper that is too old for this. */
+  static String done(Context c) { return Events.read(new File(Events.dir(c), "front")); }
+
+  static String name(String place) { return place.isEmpty() ? "" : place.substring(0, place.indexOf('|')); }
+
+  /** Apps with lights on, for anyone or for one person. Of the phone's own only SMS and missed calls are such; calls always show. */
+  private static String mine(Context c) {
+    Set<String> rules = new TreeSet<>(Arrays.asList("com.whatsapp", Events.MISSED, Events.SMS)), apps = new TreeSet<>();
+    for (String k : Rule.prefs(c).getAll().keySet()) if (k.startsWith("r:")) rules.add(k.substring(2));
+    for (String k : rules) {
+      String app = Rule.app(k);
+      if (app.startsWith("@") && !app.equals(Events.MISSED) && !app.equals(Events.SMS)) continue;
+      if (!Boolean.FALSE.equals(Rule.listed(c, app)) && Rule.load(c, k).plays()) apps.add(app);
+    }
+    return apps.isEmpty() ? "none" : String.join(" ", apps);
+  }
+
+  /** Lights were turned on or off somewhere, or the quiet hours changed. */
+  static void changed(Context c) {
+    Front f = load(c);
+    if (!f.on || done(c).equals("failed " + f.id)) return; // put together anew when it is turned on
+    if (f.mine && !f.apps.equals(mine(c)) || !f.quiet.equals(Rule.quiet(c))) f.save(c);
+  }
+
+  private static final List<String> FAHRENHEIT = Arrays.asList("US", "PR", "GU", "VI", "AS", "MP", "BS", "BZ", "KY", "PW", "FM", "MH", "LR");
+
+  /** Cities that begin like this, from open-meteo.com as the forecast is: place, name, where it is. Null without internet. */
+  static List<String[]> cities(String typed) {
+    List<String[]> l = new ArrayList<>();
+    try {
+      HttpURLConnection c = (HttpURLConnection) new URL("https://geocoding-api.open-meteo.com/v1/search?count=20&language=en&format=json&name=" + URLEncoder.encode(typed, "UTF-8")).openConnection();
+      c.setConnectTimeout(15000); c.setReadTimeout(15000); c.setRequestProperty("User-Agent", "Lights");
+      ByteArrayOutputStream o = new ByteArrayOutputStream();
+      try (InputStream in = c.getInputStream()) { byte[] b = new byte[8192]; for (int n; (n = in.read(b)) > 0; ) o.write(b, 0, n); }
+      finally { c.disconnect(); }
+      JSONArray a = new JSONObject(o.toString("UTF-8")).optJSONArray("results");
+      for (int i = 0; a != null && i < a.length(); i++) {
+        JSONObject r = a.getJSONObject(i);
+        if (!r.optString("feature_code", "PPL").startsWith("PPL")) continue; // an airport, a mountain
+        String name = r.getString("name").replaceAll("[|\"\\\\\\p{Cntrl}]", " ").trim(), region = r.optString("admin1"), country = r.optString("country");
+        l.add(new String[]{String.format(Locale.US, "%s|%.2f|%.2f%s", name, r.getDouble("latitude"), r.getDouble("longitude"), FAHRENHEIT.contains(r.optString("country_code")) ? "|F" : ""),
+          name, region.isEmpty() || region.equals(name) ? country : region + ", " + country});
+      }
+      return l;
+    } catch (IOException | JSONException e) { return null; }
+  }
+}

@@ -1,0 +1,3 @@
+Front screen: with the helper the outer screen of the closed phone gets a new look in retro dots. Clock, messages, missed calls, calls, alarm, music, weather and charging, with the volume keys. Off until you turn it on in Lights.
+Tweaks: Sound out says so when Bluetooth is chosen but the phone has no Bluetooth device ready for sound.
+Helper: Update shows there only when the helper is older than the app.

@@ -1,0 +1,9 @@
+# Started and stopped by the helper, with the front screen of the Lights app.
+[Unit]
+Description=Volume keys for the front screen of the Lights app
+
+[Service]
+ExecStart=/usr/libexec/callback-lights-keys
+ExecStopPost=/bin/rm -f /run/callback-lights-key /run/callback-lights-key-up /run/callback-lights-key-down
+Restart=always
+RestartSec=5
