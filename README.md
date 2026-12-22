@@ -95,7 +95,7 @@ The easiest way is from the app. It needs internet.
 
 1. Open **Lights** and choose **Helper**, then press **Download**.
 2. A white browser page opens. That is normal: the file is downloading, and the page stays empty.
-3. When **File downloaded** shows at the top of the screen, tap it and install. It needs the same **Untrusted software** setting.
+3. Open **Files** on the phone, then **Downloads**, tap `lights-helper.rpm` and install it. If there are several copies, any of them will do. It needs the same **Untrusted software** setting.
 4. Close the browser and go back to **Lights**. It says **The helper is installed**. Press OK: Calls, Missed call, SMS, Charging, Battery full and Battery low are now at the top of Notifications. Plug in the charger: the red light should start to fade in and out.
 
 Without internet: download `lights-helper.rpm` from [Releases](../../releases/latest), put it in Downloads on the phone, like the APK, and open it there. Open **Lights** once before, so that its folder exists.

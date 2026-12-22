@@ -1,0 +1,2 @@
+Fixed: Lights said the helper was not installed, although it was, until it had notification access.
+Helper: clearer steps after Download. The browser page stays empty; the file is in Files, Downloads.
