@@ -73,7 +73,12 @@ conf() { user dconf "$@"; }
 choice() { sed -n "s/^$1=//p" "$A/front" 2> /dev/null | head -n 1 | head -c 4000 | tr -d '\000-\037\\"'; }
 front() {
   id=$(choice id | tr -dc 0-9)
-  if [ "$(choice view)" = on ] && [ "$(cat "$D/front" 2> /dev/null)" != "failed $id" ]; then
+  if [ "$(choice view)" = on ] && old; then
+    shown=
+    back || return
+    systemctl stop callback-lights-keys callback-lights-cable
+    tell front "old $id"
+  elif [ "$(choice view)" = on ] && [ "$(cat "$D/front" 2> /dev/null)" != "failed $id" ]; then
     # Its two small programs: the volume keys while the phone is shut, and the charger's cable.
     systemctl start callback-lights-keys callback-lights-cable
     for k in apps names message quiet place; do conf write "$OURS/$k" "\"$(choice $k)\"" || return; done
@@ -95,6 +100,12 @@ front() {
     [ "$(cat "$D/front" 2> /dev/null)" = "failed $id" ] || tell front "off $id"
   fi
   return 0
+}
+# Before these versions the phone's system can show no page but its own there: it needs an update first.
+old() { before lipstick-jolla-home-qt5 1.28.54 || before feature-commodore-shimmer 1.1.37; }
+before() {
+  v=$(rpm -q --qf '%{VERSION}' "$1" 2> /dev/null) || return 1 # not known: try
+  [ "$v" != "$2" ] && [ "$(printf '%s\n' "$v" "$2" | sort -V | head -n 1)" = "$v" ]
 }
 # What was there before comes back: the owner's own page, else the phone's.
 back() {

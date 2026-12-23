@@ -54,6 +54,10 @@ class Front {
   /** What the helper says: on, off or failed, and for which choice. Empty from a helper that is too old for this. */
   static String done(Context c) { return Events.read(new File(Events.dir(c), "front")); }
 
+  /** Turned on here, but not there: the page did not come up, or (old) the phone's system is from before it could show one. */
+  boolean gaveUp(Context c) { return done(c).equals("failed " + id) || old(c); }
+  boolean old(Context c) { return done(c).equals("old " + id); }
+
   static String name(String place) { return place.isEmpty() ? "" : place.substring(0, place.indexOf('|')); }
 
   /** Apps with lights on, for anyone or for one person. Of the phone's own only SMS and missed calls are such; calls always show. */
@@ -71,7 +75,7 @@ class Front {
   /** Lights were turned on or off somewhere, or the quiet hours changed. */
   static void changed(Context c) {
     Front f = load(c);
-    if (!f.on || done(c).equals("failed " + f.id)) return; // put together anew when it is turned on
+    if (!f.on || f.gaveUp(c)) return; // put together anew when it is turned on
     if (f.mine && !f.apps.equals(mine(c)) || !f.quiet.equals(Rule.quiet(c))) f.save(c);
   }
 

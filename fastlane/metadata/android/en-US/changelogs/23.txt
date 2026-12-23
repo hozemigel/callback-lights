@@ -1,0 +1,3 @@
+Fixed: the front screen could freeze while lit, with CLEAR? standing still, because the phone had fallen asleep.
+The phone's own "Call recorded" and "Could not save recording" no longer take up the front screen.
+Lights says so when Sailfish OS is too old for the front screen.

@@ -199,7 +199,7 @@ public class Main extends Activity {
 
   /** Left and right on a row; OK too, but on Weather that looks for a city. */
   void tune(int i) {
-    if (i == 0) front.on = !front.on || Front.done(this).equals("failed " + front.id);
+    if (i == 0) front.on = !front.on || front.gaveUp(this);
     else if (i == 1) front.mine = !front.mine;
     else if (i == 2) front.hidden = !front.hidden;
     else if (i == 3) front.dark = !front.dark;
@@ -214,7 +214,7 @@ public class Main extends Activity {
     if (!Events.helper(this)) return "Clock, music, messages. Needs the helper";
     if (!frontReady()) return "Clock, music, messages. Update the helper";
     Front f = Front.load(this);
-    return f.on && !Front.done(this).equals("failed " + f.id) ? "On" : "Off";
+    return f.on && f.old(this) ? "Update Sailfish OS first" : f.on && !f.gaveUp(this) ? "On" : "Off";
   }
 
   final List<String[]> found = new ArrayList<>(); // cities: place, name, where it is
@@ -721,12 +721,13 @@ public class Main extends Activity {
         title = "Front screen"; right = "Help";
         Front f = m.front;
         String done = Front.done(m), city = Front.name(f.place);
-        boolean failed = done.equals("failed " + f.id), on = f.on && !failed, pending = Front.file(m).exists() && !done.endsWith(" " + f.id);
+        boolean old = f.on && f.old(m), failed = f.gaveUp(m), on = f.on && !failed, pending = Front.file(m).exists() && !done.endsWith(" " + f.id);
         String[][] rows = {{"Front screen", on ? "On" : "Off"}, {"Apps", f.mine ? "My apps" : "All"}, {"Names", f.hidden ? "Hidden" : "Shown"},
           {"New message", f.dark ? "Stays dark" : "Lights up"}, {"Weather", city.isEmpty() ? "Off" : city}};
         for (int i = 0; i < 5; i++) option(c, i, 42 + i * 44, 44, rows[i][0], rows[i][1], pending && i == m.tuned);
         String[][] words = {
-          failed ? new String[]{"It turned itself off: the", "phone's home screen had", "trouble with it. Turn it on", "to try once more."}
+          old ? new String[]{"Update Sailfish OS first:", "Settings, System, Sailfish", "OS updates. Yours is too old", "to show this. Then turn it", "on here again."}
+            : failed ? new String[]{"It turned itself off: the", "phone's home screen had", "trouble with it. Turn it on", "to try once more."}
             : on ? new String[]{"Clock, messages, calls,", "alarm, music and charging", "are all on. Weather needs", "a city. Help shows them", "all, and what the keys do."}
             : new String[]{"Clock, messages, calls,", "alarm, music, weather and", "charging in retro dots.", "Off: the phone's own screen.", "Help shows how it works."},
           {"All: every app shows.", "My apps: only those with", "lights on in Notifications,", "so no news you don't need.", "Calls always show."},

@@ -205,7 +205,7 @@ The system announces an SMS together with its text, so the text does pass throug
 
 ## Good to know
 
-- Tested on one phone, with Sailfish OS 5.3.0.27. A system update may break it.
+- Tested on one phone, with Sailfish OS 5.3.0.27. A system update may break it. The front screen needs a recent Sailfish OS: if Lights says *Update Sailfish OS first*, do that under Settings, System, Sailfish OS updates, then turn it on again.
 - Calls, missed calls and SMS have been tested with simulated events, not yet with a SIM card.
 - One thing plays at a time and the newest wins. If a message interrupts a light that was on "until read", that light does not come back. Charging does.
 - "Until read" moves for ten minutes, then stays lit, to spare the battery. For SMS it ends when the phone is unlocked.

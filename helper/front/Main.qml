@@ -14,6 +14,7 @@ import Nemo.DBus 2.0
 import Nemo.FileManager 1.0
 import Amber.Mpris 1.0
 import Nemo.Configuration 1.0
+import Nemo.KeepAlive 1.2
 import "Draw.js" as D
 
 Rectangle {
@@ -157,7 +158,7 @@ Rectangle {
         begin()
         stay()
     }
-    function stay() { shimmer.call("KeepLit", [true]); letTen() }
+    function stay() { enough = false; if (lit) awake.restart(); shimmer.call("KeepLit", [true]); letTen() }
     function key(way) {
         if (!started || !keys.exists || !lit || busy || Date.now() - litSince < 100) return     // the press that lit it
         var asleep = over
@@ -567,7 +568,7 @@ Rectangle {
         var groups = [], at = {}, rings = null
         for (var i = 0; i < notes.count; i++) {
             var o = notes.objectAt(i)
-            if (!o || o.alarm || (o.who === "" && o.body === "")) continue
+            if (!o || o.alarm || o.kind === "x-jolla.voicecall.callrecordings" || (o.who === "" && o.body === "")) continue     // not "Call recorded": that is no news
             var call = calling(o), missed = call === 3
             var many = missed ? null : o.who.match(/\s*\((\d+) [^)]*\)/)      // "Group (3 messages): person"
             var who = (many ? o.who.replace(many[0], "") : o.who) || o.app
@@ -702,6 +703,13 @@ Rectangle {
     Timer { id: ending; interval: 10000; onTriggered: if (root.lit && !root.busy && !root.greeting && root.alarmState === 0) root.over = true }
     Timer { interval: 3000; running: root.over && root.lit; onTriggered: root.over = false }
     Rectangle { z: 2; anchors.fill: parent; color: "#000000"; visible: (!root.shut && !root.sure) || (root.over && !root.busy && root.alarmState === 0) }
+
+    // Shut and off the charger the phone falls asleep within a second, lit cover or not: the picture
+    // stands still, a question counts down no more, and nobody turns the cover off. So it is kept
+    // awake while the cover is lit, for two minutes at most after the last press or news.
+    property bool enough: false
+    KeepAlive { enabled: root.lit && root.shut && !root.enough }
+    Timer { id: awake; interval: 120000; running: root.lit; onRunningChanged: root.enough = false; onTriggered: root.enough = true }
 
     property Item shown: null
     Timer {                     // the panel's own pace, for the pages that move
