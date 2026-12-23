@@ -135,6 +135,29 @@ td { color: var(--muted) }
 .entry p { max-width: 36em }
 .entry h3 + p { margin-top: 12px }
 .entry strong { color: #fff; font-weight: 400 }
+
+/* the battery tests: two bars to compare, in dots of 6 px; --n dots make one block, eight blocks the longest bar */
+.more { margin: 22px 0 }
+.test { padding-top: 56px; padding-bottom: 56px }
+.test > p { max-width: 36em }
+.test > p + p:not([class]) { margin-top: 14px }
+.test strong { color: #fff; font-weight: 400 }
+.compare { --n: 8; --full: calc(var(--n) * 48px + 42px); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin: 32px 0 36px }
+.compare > div { padding: 24px 24px 28px; border: 1px solid #343a3e; border-radius: 26px; background: #000 }
+.compare h3 { color: #fff; font-size: 23px }
+.compare p { margin-top: 20px; color: var(--muted) }
+.compare strong { margin-right: 4px; font-size: 40px; line-height: 1.1; color: #fff }
+.bar { display: flex; gap: 6px; margin-top: 8px }
+.bar i { width: calc(var(--n) * 6px); height: 24px; background: linear-gradient(#000 1px, transparent 1px) 0 0 / 6px 6px, linear-gradient(90deg, #000 1px, transparent 1px) 0 0 / 6px 6px, var(--c) }
+.bar i[style] { width: calc(var(--full) * var(--part)); width: round(up, calc(var(--full) * var(--part)), 6px) }
+.bar.off { --c: #5ab9ff }
+.bar.on { --c: #ff7a5c }
+.numbers i { display: inline-block; width: 14px; height: 3px; margin-right: 8px; vertical-align: middle }
+.numbers .off { background: #5ab9ff }
+.numbers .on { background: #ff7a5c }
+.scroll { overflow-x: auto }
+.numbers th, .numbers td { white-space: nowrap; padding-right: 20px }
+.numbers td { color: var(--text) }
 code { font-size: .9em; overflow-wrap: anywhere }
 
 footer { padding-top: 26px; padding-bottom: 44px; color: var(--muted); font-size: 16px }
@@ -148,6 +171,7 @@ footer p + p a { margin-right: 0; min-height: 0 }
 }
 @media (max-width: 960px) {
   .hero, .split, .front { grid-template-columns: minmax(0, 1fr); gap: 44px }
+  .compare { grid-template-columns: minmax(0, 1fr) }
   .front .tiles { order: 0; max-width: 540px; width: 100%; justify-self: center }
 }
 @media (max-width: 640px) {
@@ -179,6 +203,15 @@ footer p + p a { margin-right: 0; min-height: 0 }
   /* at their own size, to swipe */
   .shots { width: auto; max-width: none; margin: 0 -24px; padding: 0 24px; gap: 14px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 24px }
   .shots img { flex: none; scroll-snap-align: start }
+  .test { padding-top: 36px; padding-bottom: 36px }
+  .compare { --n: 5; gap: 14px; margin: 24px 0 28px }
+  .compare > div { padding: 18px 16px 22px; border-radius: 20px }
+  /* a table that does not fit: one block for each row */
+  .numbers thead { display: none }
+  .numbers tr { display: block; padding: 12px 0; border-bottom: 1px solid var(--line) }
+  .numbers th, .numbers td { display: flex; justify-content: space-between; gap: 16px; padding: 3px 0; border: 0; white-space: normal }
+  .numbers th { display: block; font-size: 18px }
+  .numbers td::before { content: attr(data-is); color: var(--muted) }
   .files { grid-template-columns: minmax(0, 1fr); gap: 14px }
   .files > div { padding: 20px 16px 18px; border-radius: 20px }
   .files h3 { font-size: 23px }
@@ -190,6 +223,9 @@ footer p + p a { margin-right: 0; min-height: 0 }
 }
 @media (max-width: 420px) {
   .examples { grid-template-columns: minmax(0, 1fr) }
+}
+@media (max-width: 379px) {
+  .compare { --n: 4 }
 }
 /* the phone itself is 320 wide */
 @media (max-width: 359px) {

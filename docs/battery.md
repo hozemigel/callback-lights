@@ -50,6 +50,13 @@ The wake-ups from 3:00 came from the home router. It sent an IPv6 check (a neigh
 
 With IPv6 on, the phone woke about 12 times a minute all night. With it off, it slept. Lights 1.9 has a setting for this: **Battery**, **IPv6 on Wi-Fi**, **Off**. It needs the helper.
 
+A cleaner comparison came on 22 and 23 Dec: two whole nights, the phone closed, on Wi-Fi, untouched. Raw numbers: [`battery-ipv6-off.csv`](battery-ipv6-off.csv), [`battery-ipv6-on.csv`](battery-ipv6-on.csv), and with a chart on [the website](https://hozemigel.github.io/callback-lights/battery.html).
+
+| | Time | Battery | Average draw | Awake | Woke up |
+|---|---|---|---|---|---|
+| IPv6 off on Wi-Fi | 8 h 3 min | 69 % to 65 % | about 10 mA | 2 % of the time | once in 2 minutes |
+| IPv6 on | 8 h 31 min | 86 % to 78 % | about 16 mA | 15 % of the time | 12 times a minute |
+
 Not every router does this. A test with flight mode on was disturbed by use of the phone and is left out.
 
 ## Run it yourself

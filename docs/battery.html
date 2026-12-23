@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Battery tests · Lights for the Callback 8020</title>
+<meta name="description" content="How long the Commodore Callback 8020 lasts in standby, what IPv6 on Wi-Fi does to it, and what Lights itself uses.">
+<meta name="theme-color" content="#0e1011">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="SourceSans3-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="site.css">
+<script defer src="draw.js"></script>
+<script defer src="site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+
+<header class="top wrap">
+  <a class="brand" href="index.html"><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span data-dots>Lights</span></a>
+  <nav class="pills" aria-label="Main">
+    <a class="pill" href="index.html#get">Get the app</a>
+    <a class="pill" href="https://github.com/hozemigel/callback-lights">GitHub</a>
+    <a class="pill coffee" href="https://buymeacoffee.com/hozemigel">Buy me a coffee</a>
+  </nav>
+</header>
+
+<main id="main">
+  <div class="log wrap">
+    <h1 data-dots>Battery tests</h1>
+    <p>What wakes a closed Callback 8020, what that costs, and what Lights itself uses. One phone on one home network, so your numbers may differ.</p>
+  </div>
+
+<hr class="wrap">
+
+<section class="test wrap" id="nights">
+  <h2 data-dots>Two nights</h2>
+  <p>The closed phone lay on Wi-Fi, off the charger, and nobody touched it: one night with IPv6 off, one with it on.</p>
+  <div class="compare">
+    <div>
+      <h3>Battery used in one night</h3>
+      <p><strong>4 %</strong> with IPv6 off</p>
+      <div class="bar off" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <p><strong>8 %</strong> with IPv6 on</p>
+      <div class="bar on" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div>
+      <h3>Times the phone woke up</h3>
+      <p><strong>224</strong> with IPv6 off</p>
+      <div class="bar off" aria-hidden="true"><i style="--part:.0367"></i></div>
+      <p><strong>6,107</strong> with IPv6 on</p>
+      <div class="bar on" aria-hidden="true"><i style="--part:1"></i></div>
+    </div>
+  </div>
+  <div class="scroll"><table class="numbers">
+    <thead><tr><th scope="col"><span class="sr">Night</span></th><th scope="col">Time</th><th scope="col">Battery</th><th scope="col">Woke up</th><th scope="col">Awake</th><th scope="col">Average draw</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><i class="off"></i>IPv6 off</th><td data-is="Time">8 h 3 min</td><td data-is="Battery">69 % to 65 %</td><td data-is="Woke up">once in 2 minutes</td><td data-is="Awake">2 % of the time</td><td data-is="Average draw">about 10 mA</td></tr>
+      <tr><th scope="row"><i class="on"></i>IPv6 on</th><td data-is="Time">8 h 31 min</td><td data-is="Battery">86 % to 78 %</td><td data-is="Woke up">12 times a minute</td><td data-is="Awake">15 % of the time</td><td data-is="Average draw">about 16 mA</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">22 and 23 December 2026. One night each, and they did not start at the same battery level. The phone shows only whole percents, so the draw is worked out between the first and the last change of that number, for a battery of 1850 mAh. All readings: <a href="battery-ipv6-off.csv">IPv6 off</a>, <a href="battery-ipv6-on.csv">IPv6 on</a>.</p>
+</section>
+
+<hr class="wrap">
+
+<section class="test wrap" id="router">
+  <h2 data-dots>Why it wakes</h2>
+  <p>The home router asks over IPv6, every 5 seconds, whether the phone is still there. Each time the phone wakes up to answer. Not every router does this.</p>
+  <p>To stop it, open Lights, choose <strong>Tweaks</strong> and set <strong>IPv6 on Wi-Fi</strong> to Off. That needs <a href="index.html#get">the helper</a>. Wi-Fi then works over IPv4, which home networks have, and mobile data is not changed.</p>
+  <p>To see what your own phone does, open <strong>Battery</strong> in Lights after a night off the charger. With the helper it shows how often the phone woke up.</p>
+</section>
+
+<hr class="wrap">
+
+<section class="test wrap" id="standby">
+  <h2 data-dots>First IPv6 test</h2>
+  <p>Two shorter tests a few days earlier, on the same phone and router. This is where the 5 and 3.5 days on the first page come from.</p>
+  <div class="scroll"><table class="numbers">
+    <thead><tr><th scope="col"><span class="sr">Test</span></th><th scope="col">Time</th><th scope="col">Battery</th><th scope="col">Awake</th><th scope="col">Average draw</th><th scope="col">Full battery lasts</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><i class="off"></i>IPv6 off</th><td data-is="Time">5 h, by day</td><td data-is="Battery">0.8 % an hour</td><td data-is="Awake">1 % of the time</td><td data-is="Average draw">about 14 mA</td><td data-is="Full battery lasts">about 5 days</td></tr>
+      <tr><th scope="row"><i class="on"></i>IPv6 on</th><td data-is="Time">8 h, at night</td><td data-is="Battery">1.2 % an hour</td><td data-is="Awake">18 % of the time</td><td data-is="Average draw">about 23 mA</td><td data-is="Full battery lasts">about 3.5 days</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">20 and 21 December 2026. In the two nights above the phone used less in both cases: at that rate a full battery would last about 7 days with IPv6 off and about 5 with it on. In both tests it used about one and a half times as much with IPv6 on.</p>
+</section>
+
+<hr class="wrap">
+
+<section class="test wrap" id="lights">
+  <h2 data-dots>What Lights uses</h2>
+  <p>In almost 17 hours off the charger, the app and the helper together used about 9 seconds of processor time. The whole phone used about 6,200.</p>
+  <div class="scroll"><table class="numbers">
+    <thead><tr><th scope="col">Part of the test</th><th scope="col">Time</th><th scope="col">Battery</th><th scope="col">Average draw</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Phone in use</th><td data-is="Time">17:13 to 22:24</td><td data-is="Battery">79 % to 70 %</td><td data-is="Average draw">about 32 mA</td></tr>
+      <tr><th scope="row">Night, idle</th><td data-is="Time">22:24 to 03:02</td><td data-is="Battery">70 % to 68 %</td><td data-is="Average draw">about 8 mA</td></tr>
+      <tr><th scope="row">Morning, router waking it</th><td data-is="Time">03:02 to 10:01</td><td data-is="Battery">68 % to 59 %</td><td data-is="Average draw">about 24 mA</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">19 and 20 December 2026, with Lights 1.7. The front screen came later and is not in this test. <a href="https://github.com/hozemigel/callback-lights/blob/main/docs/battery.md">How it was measured</a>, <a href="battery.csv">all readings</a>.</p>
+</section>
+</main>
+
+<hr class="wrap">
+
+<footer class="wrap">
+  <p><a href="https://github.com/hozemigel/callback-lights">Source</a> <a href="changes.html">Changelog</a> <a href="battery.html">Battery tests</a> <a href="https://github.com/hozemigel/callback-lights/releases">Releases</a> <a href="https://github.com/hozemigel/callback-lights/issues">Report a problem</a> <a href="https://buymeacoffee.com/hozemigel">Buy me a coffee</a></p>
+  <p>MIT licence. Not made or endorsed by Commodore or Jolla. Font: <a href="SourceSans3-OFL.txt">Source Sans 3</a>.</p>
+</footer>
+</body>
+</html>
