@@ -1,0 +1,2 @@
+The mobile signal and Wi-Fi above the clock can be hidden: Front screen, Signal, Wi-Fi.
+They stay shown until you change it.

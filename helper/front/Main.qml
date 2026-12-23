@@ -635,7 +635,8 @@ Rectangle {
     // ---------- signal ----------
 
     // Without a piece of the phone that it needs there are no signs, and the clock stands alone.
-    Loader { id: network; source: "Network.qml" }
+    Loader { id: network; active: signs.value !== "hidden"; source: "Network.qml" }
+    ConfigurationValue { id: signs; key: "/apps/lights-cover/signal"; defaultValue: "" }        // shown, unless hidden in the app
     Binding { target: network.item; property: "lit"; value: root.lit && root.page.source === "Dots.qml" }
 
     // ---------- weather ----------

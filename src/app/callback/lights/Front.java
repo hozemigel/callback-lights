@@ -11,8 +11,8 @@ import org.json.*;
  * choices to the phone's home screen and says in events/front what it has done.
  */
 class Front {
-  /** mine: only apps with lights on. dark: a new message does not light the closed phone. */
-  boolean on, mine, hidden, dark;
+  /** plain: the clock without the mobile signal and Wi-Fi. mine: only apps with lights on. dark: a new message does not light the closed phone. */
+  boolean on, plain, mine, hidden, dark;
   /** Name|latitude|longitude, and |F where Fahrenheit is usual: the city that shows first. Without weather place is empty; city stays, to come back to. */
   String place = "", city = "", apps = "all", quiet = "", id = "";
   /** All cities, in the order they were added, and the country of each. Every one is a page of the front screen, so not many. */
@@ -29,6 +29,7 @@ class Front {
         switch (l.substring(0, Math.max(0, l.indexOf('=')))) {
           case "id": f.id = v; break;
           case "view": f.on = v.equals("on"); break;
+          case "signal": f.plain = v.equals("hidden"); break;
           case "apps": f.apps = v; f.mine = !v.equals("all"); break;
           case "names": f.hidden = v.equals("hidden"); break;
           case "message": f.dark = v.equals("dark"); break;
@@ -52,7 +53,7 @@ class Front {
     quiet = Rule.quiet(c);
     File f = new File(c.getFilesDir(), "front.new");
     try (FileWriter w = new FileWriter(f)) {
-      w.write("id=" + id + "\nview=" + (on ? "on" : "off") + "\napps=" + apps + "\nnames=" + (hidden ? "hidden" : "shown")
+      w.write("id=" + id + "\nview=" + (on ? "on" : "off") + "\nsignal=" + (plain ? "hidden" : "shown") + "\napps=" + apps + "\nnames=" + (hidden ? "hidden" : "shown")
         + "\nmessage=" + (dark ? "dark" : "lights") + "\nquiet=" + quiet + "\nplace=" + place + "\ncity=" + city
         + "\nplaces=" + String.join(";", places) + "\nwhere=" + String.join(";", where.subList(0, places.size())) + "\n");
     } catch (IOException e) { return false; }

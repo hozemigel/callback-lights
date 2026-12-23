@@ -153,6 +153,7 @@ With the phone closed, the volume keys do this (**Help** on the Front screen pag
 
 In Lights you choose:
 
+- **Signal, Wi-Fi**: the signs above the clock, shown or hidden. Hidden leaves the date, the time and the battery, and the front screen then does not look at the network at all
 - **Apps**: all of them, or **My apps**, only those whose lights are on in Notifications. That keeps out news you don't need. Calls always show
 - **Names**: shown, or hidden, so that only the app and the number of messages can be read from the closed phone. The text of a message never shows
 - **New message**: lights the closed phone for about ten seconds, or stays dark until you press a volume key. In quiet hours, and while the phone is set to **Do not disturb**, it always stays dark

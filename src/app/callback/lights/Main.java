@@ -190,6 +190,7 @@ public class Main extends Activity {
   // ---- front screen: what is chosen here the helper gives to the phone's home screen ----
 
   Front front = new Front();
+  static final int WEATHER = 5; // its row, the last one
 
   /** A helper before 2.0 knows nothing of it. */
   boolean frontReady() { return Events.helper(this) && !Front.done(this).isEmpty(); }
@@ -199,9 +200,10 @@ public class Main extends Activity {
   /** Left and right on a row; OK too, but on Weather that leads to the cities. */
   void tune(int i, int d) {
     if (i == 0) front.on = !front.on || front.gaveUp(this);
-    else if (i == 1) front.mine = !front.mine;
-    else if (i == 2) front.hidden = !front.hidden;
-    else if (i == 3) front.dark = !front.dark;
+    else if (i == 1) front.plain = !front.plain;
+    else if (i == 2) front.mine = !front.mine;
+    else if (i == 3) front.hidden = !front.hidden;
+    else if (i == 4) front.dark = !front.dark;
     else if (front.city.isEmpty()) { cities(); return; }
     else front.turn(d);
     keep();
@@ -216,7 +218,7 @@ public class Main extends Activity {
   Boolean showing;
   boolean here;
   void show() {
-    boolean now = here && front.on && !front.place.isEmpty() && (screen == FRONT && sel == 4 || screen == CITIES || screen == CITY);
+    boolean now = here && front.on && !front.place.isEmpty() && (screen == FRONT && sel == WEATHER || screen == CITIES || screen == CITY);
     if (showing != null && showing == now) return;
     showing = now;
     try (java.io.FileWriter w = new java.io.FileWriter(new File(getFilesDir(), "show"))) { w.write(now ? System.currentTimeMillis() + "\n" : ""); }
@@ -253,13 +255,13 @@ public class Main extends Activity {
 
   void city(int i) {
     if (i >= front.places.size()) { search(); return; }
-    front.choose(front.places.get(i)); keep(); frontPage(4);
+    front.choose(front.places.get(i)); keep(); frontPage(WEATHER);
   }
 
   void removeCity(int i) {
     if (i >= front.places.size()) return;
     front.remove(i); keep();
-    if (front.places.isEmpty()) frontPage(4); else sel = Math.min(i, front.places.size() - 1);
+    if (front.places.isEmpty()) frontPage(WEATHER); else sel = Math.min(i, front.places.size() - 1);
   }
 
   /** Asks once nothing was typed for a moment, as one letter can take a few presses. */
@@ -280,7 +282,7 @@ public class Main extends Activity {
 
   void pick(int i) {
     if (i >= found.size()) return;
-    front.add(found.get(i)[0], found.get(i)[2]); keep(); frontPage(4);
+    front.add(found.get(i)[0], found.get(i)[2]); keep(); frontPage(WEATHER);
   }
 
   static final File BAT = new File("/sys/class/power_supply/battery");
@@ -364,7 +366,7 @@ public class Main extends Activity {
 
   // ---- what the keys do ----
 
-  int count() { return screen == MENU ? 6 : screen == FRONT ? (frontReady() ? 5 : 1) : screen == CITY ? found.size() : screen == CITIES ? Math.min(Front.MOST, front.places.size() + 1) : screen == GUIDE ? PAGES.length - 2 : screen == UPDATES ? 1 + (busy() ? 0 : downloads().size()) : screen == BATTERY ? 1 : screen == TWEAKS ? (Events.helper(this) ? 3 : 1) : screen == HOME ? apps.size() : screen == ADD ? more.size() : screen == PEOPLE ? chats.size() : screen == QUIET ? 3 : removeRow() + 1; }
+  int count() { return screen == MENU ? 6 : screen == FRONT ? (frontReady() ? WEATHER + 1 : 1) : screen == CITY ? found.size() : screen == CITIES ? Math.min(Front.MOST, front.places.size() + 1) : screen == GUIDE ? PAGES.length - 2 : screen == UPDATES ? 1 + (busy() ? 0 : downloads().size()) : screen == BATTERY ? 1 : screen == TWEAKS ? (Events.helper(this) ? 3 : 1) : screen == HOME ? apps.size() : screen == ADD ? more.size() : screen == PEOPLE ? chats.size() : screen == QUIET ? 3 : removeRow() + 1; }
 
   /** On the page of an app, calls or SMS, row 6 leads to its people. */
   boolean hasPeople() { String k = apps.get(app)[0]; return !Rule.isPerson(k) && (!k.startsWith("@") || k.equals(Events.CALL) || k.equals(Events.MISSED) || k.equals(Events.SMS)); }
@@ -483,8 +485,8 @@ public class Main extends Activity {
     if (screen == HELPER && helperFrom == FRONT) { frontPage(0); return; }
     if (screen == HELPER && (helperFrom == BATTERY || helperFrom == TWEAKS)) { screen = helperFrom; sel = 0; view.invalidate(); return; }
     if ((screen == PEOPLE || screen == CITY) && !typed.isEmpty()) { erase(); return; }
-    if (screen == CITY) { asking++; if (front.places.isEmpty()) frontPage(4); else { cities(); sel = front.places.size(); } return; }
-    if (screen == CITIES) { frontPage(4); return; }
+    if (screen == CITY) { asking++; if (front.places.isEmpty()) frontPage(WEATHER); else { cities(); sel = front.places.size(); } return; }
+    if (screen == CITIES) { frontPage(WEATHER); return; }
     if (screen == PEOPLE) { open(app); sel = 6; return; }
     home(screen == EDIT ? apps.get(app)[0] : screen == ADD ? ADD_ROW : screen == HELPER && !Events.helper(this) ? HELPER_ROW : "");
   }
@@ -504,7 +506,7 @@ public class Main extends Activity {
   void ok() {
     if (locked()) startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
     else if (screen == MENU) openMenu(sel);
-    else if (screen == FRONT) { if (!frontReady()) helperPage(FRONT); else if (sel == 4) cities(); else tune(sel, 1); }
+    else if (screen == FRONT) { if (!frontReady()) helperPage(FRONT); else if (sel == WEATHER) cities(); else tune(sel, 1); }
     else if (screen == CITIES) city(sel);
     else if (screen == CITY) pick(sel);
     else if (screen == GUIDE) return;
@@ -758,23 +760,26 @@ public class Main extends Activity {
         String done = Front.done(m), city = Front.name(f.place);
         boolean old = f.on && f.old(m), failed = f.gaveUp(m), on = f.on && !failed;
         waits = Front.file(m).exists() && !done.endsWith(" " + f.id);
-        String[][] rows = {{"Front screen", on ? "On" : "Off"}, {"Apps", f.mine ? "My apps" : "All"}, {"Names", f.hidden ? "Hidden" : "Shown"},
+        String[][] rows = {{"Front screen", on ? "On" : "Off"}, {"Signal, Wi-Fi", f.plain ? "Hidden" : "Shown"}, {"Apps", f.mine ? "My apps" : "All"}, {"Names", f.hidden ? "Hidden" : "Shown"},
           {"New message", f.dark ? "Stays dark" : "Lights up"}, {"Weather", city.isEmpty() ? "Off" : city}};
-        for (int i = 0; i < 5; i++) option(c, i, 42 + i * 44, 44, rows[i][0], rows[i][1]);
+        for (int i = 0; i < rows.length; i++) option(c, i, 42 + i * 37, 37, rows[i][0], rows[i][1]);
         String[][] words = {
           old ? new String[]{"Update Sailfish OS first:", "Settings, System, Sailfish", "OS updates. Yours is too old", "to show this. Then turn it", "on here again."}
             : failed ? new String[]{"It turned itself off: the", "phone's home screen had", "trouble with it. Turn it on", "to try once more."}
             : on ? new String[]{"Clock, messages, calls,", "alarm, music and charging", "are all on. Weather needs", "a city. Help shows them", "all, and what the keys do."}
             : new String[]{"Clock, messages, calls,", "alarm, music, weather and", "charging in retro dots.", "Off: the phone's own screen.", "Help shows how it works."},
+          m.helperBehind() ? new String[]{"This needs the newest", "helper: choose Helper in", "the menu and press Update."}
+            : new String[]{"Shown: the mobile signal,", "LTE or 3G, and Wi-Fi above", "the clock.", "Hidden: only the date, time", "and battery."},
           {"All: every app shows.", "My apps: only those with", "lights on in Notifications,", "so no news you don't need.", "Calls always show."},
           {"Shown: who wrote.", "Hidden: only the app and", "how many, so nobody", "reads names from your", "closed phone."},
           {"Lights up: the closed phone", "shows it for ten seconds, but", "not in quiet hours.", "Stays dark: you see it when", "you press a volume key."},
           f.places.isEmpty() ? new String[]{"Press OK to pick your city.", "The forecast is from", "open-meteo.com, once an", "hour at most.", "Off: nothing is asked."}
             : city.isEmpty() ? new String[]{"Off: nothing is asked.", "Left, right: your cities.", "OK: add or remove one."}
             : new String[]{"Left, right: your cities, or", "Off. OK: add or remove one.", on ? "Close the phone now and" : "Turn on the front screen", on ? "this city shows first." : "above to see it there.", "From open-meteo.com."}};
-        String[] pictures = {"clock", f.mine ? "message" : "news", f.hidden ? "hidden" : "message", f.dark ? null : f.hidden ? "hidden" : "message", "weather"};
-        int at = Math.min(m.sel, 4);
-        preview(c, 274, pictures[at], at == 4 ? city : "", on && (at != 4 || !city.isEmpty()));
+        String clock = f.plain ? "plain" : "clock";
+        String[] pictures = {clock, clock, f.mine ? "message" : "news", f.hidden ? "hidden" : "message", f.dark ? null : f.hidden ? "hidden" : "message", "weather"};
+        int at = Math.min(m.sel, WEATHER);
+        preview(c, 274, pictures[at], at == WEATHER ? city : "", on && (at != WEATHER || !city.isEmpty()));
         for (int i = 0; i < words[at].length; i++) text(c, words[at][i], TEXT, 289 + i * 21, 16, GREY, Paint.Align.LEFT, 198);
       } else if (m.screen == GUIDE) {
         title = "What it shows";

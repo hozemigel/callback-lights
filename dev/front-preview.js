@@ -43,6 +43,7 @@ const clock = c => D.face(c, t, 79, true, { mobile: 'bars', bars: 4, kind: 'LTE'
 const message = (who, app, colour, many) => c => D.news(c, 'message', t, D.newsLines('message', who, app), 0, many, colour, true, app);
 const mia = message('Mia', 'WhatsApp', '#22c55e', '3');
 page('clock', clock);
+page('plain', c => D.face(c, t, 79, true, null));
 page('message', mia);
 const call = c => D.news(c, 'call', t, D.newsLines('call', 'Mia', 'WhatsApp'), 0, '', '#22c55e', true, 'WhatsApp');
 const music = c => D.music(c, t, D.musicLines('Last Ninja 2', 'Matt Gray'), 0, 0);

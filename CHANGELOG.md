@@ -4,6 +4,11 @@ What changed in Lights, newest first. The website shows the same text: https://h
 
 To update with the helper, install the new `lights-helper.rpm`: since 1.9.4 it carries the app too. Without the helper, install the new `lights.apk`. Your settings stay.
 
+## 2.0.5 (2026-12-23): Signal and Wi-Fi can be hidden
+
+### New
+- **Signal, Wi-Fi** is a new row on the **Front screen** page. **Hidden** leaves only the date, time and battery on the clock. They stay shown until you change it.
+
 ## 2.0.4 (2026-12-23): Signal and Wi-Fi on the clock
 
 ### New
