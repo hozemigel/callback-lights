@@ -138,9 +138,9 @@ Remove **Lights helper** from the phone's app grid, like any other app. The phon
 
 ## Front screen
 
-**Front screen** in Lights gives the outer screen of the closed phone a new look: clock, date and battery, music, weather, messages, missed calls, calls, alarms and charging, all in retro dots. It is off until you turn it on, and turning it off brings back the phone's own screen. It needs the helper.
+**Front screen** in Lights gives the outer screen of the closed phone a new look: clock, date, battery and signal, music, weather, messages, missed calls, calls, alarms and charging, all in retro dots. It is off until you turn it on, and turning it off brings back the phone's own screen. It needs the helper.
 
-<img src="docs/front.png" width="548" alt="Eight pages of the front screen: clock, a WhatsApp message with a count, CLEAR?, a missed call, music, weather in Zagreb, a snoozed alarm and a WhatsApp call">
+<img src="docs/front.png" width="548" alt="Eight pages of the front screen: clock with mobile signal and Wi-Fi, a WhatsApp message with a count, CLEAR?, a missed call, music, weather in Zagreb, a snoozed alarm and a WhatsApp call">
 
 With the phone closed, the volume keys do this (**Help** on the Front screen page of Lights shows it too, with pictures):
 
@@ -162,7 +162,9 @@ What Android itself keeps silent, such as a muted chat, does not show there, and
 
 Clearing a message there is the same as swiping it away on the open phone. The clock follows the phone's setting for 12 or 24 hours. Weather is in °C, or in °F if the first city on your list is in a country that uses it; if you have set a unit for the phone's own weather, that one is used.
 
-The phone's own page also has signal bars and a sign for the privacy switch; this one does not. The colour you pick for the outer screen in the phone's settings is only for the phone's own page.
+Above the clock are the mobile signal with the kind of network (LTE, 3G) and Wi-Fi. Without a SIM card it says NO SIM, and in flight mode there is a plane. The closed phone does not measure the mobile signal: until the network changes, the bars stay as they were when you closed it, as on the phone's own page. Wi-Fi is always fresh.
+
+The phone's own page also has a sign for the privacy switch; this one does not. The colour you pick for the outer screen in the phone's settings is only for the phone's own page.
 
 The page runs inside the phone's home screen. If the home screen ever kept restarting with it, or the page did not come up, after a system update for example, the helper would put the phone's own page back by itself, and start the home screen and Android again if they had stopped.
 

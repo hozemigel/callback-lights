@@ -5,7 +5,7 @@ const root = path.join(__dirname, '..'), docs = path.join(root, 'docs');
 
 // draw.js is helper/front/Draw.js as a plain web script: the website draws the very same dots
 const source = fs.readFileSync(path.join(root, 'helper/front/Draw.js'), 'utf8').replace(/^\.(pragma|import).*$/gm, '').trim();
-const out = 'WHITE BLUE LOW GREEN YELLOW DAYS SMALL BIG BOLT word board dot dots dotsMid picture bigClock glow clock setTwelve news newsLines music musicLines weather alarm clear clearLines'.split(' ');
+const out = 'WHITE BLUE LOW GREEN YELLOW DAYS SMALL BIG BOLT word board dot dots dotsMid picture bigClock face glow clock setTwelve news newsLines music musicLines weather alarm clear clearLines'.split(' ');
 fs.writeFileSync(path.join(docs, 'draw.js'), '// Made from helper/front/Draw.js by dev/site.js: change it there\n' +
   'var D = (function () {\n' + source + '\nreturn { ' + out.map(n => n + ': ' + n).join(', ') + ' }\n})()\n');
 
@@ -13,7 +13,7 @@ fs.copyFileSync(path.join(root, 'assets/SourceSans3-Regular.ttf'), path.join(doc
 fs.copyFileSync(path.join(root, 'licenses/SourceSans3-OFL.txt'), path.join(docs, 'SourceSans3-OFL.txt'));
 
 // share.png, 1200 x 630: the name in dots beside three pages of the front screen
-const D = new Function(source + '\nreturn { word, board, dotsMid, bigClock, news, newsLines, weather, SMALL, WHITE, BLUE }')();
+const D = new Function(source + '\nreturn { word, face, news, newsLines, weather, WHITE, BLUE }')();
 const W = 1200, H = 630, px = Buffer.alloc(W * H * 3);
 const hex = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16));
 function rect(x, y, w, h, colour) {
@@ -39,7 +39,7 @@ rect(0, 0, W, H, '#0e1011');
 words('LIGHTS', 80, 250, 13, D.WHITE);
 words('FOR THE CALLBACK', 80, 350, 5, D.BLUE);
 words('8020', 80, 392, 5, D.BLUE);
-tile(560, 155, 2, c => { D.board(c); D.dotsMid(c, D.SMALL, 'TUE 22', 5, D.WHITE); D.bigClock(c, 18, 40, true, D.BLUE); D.dotsMid(c, D.SMALL, '79%', 30, D.WHITE); });
+tile(560, 155, 2, c => D.face(c, at, 79, true, { mobile: 'bars', bars: 4, kind: 'LTE', wifi: 3 }));
 tile(830, 75, 2, c => D.news(c, 'message', at, D.newsLines('message', 'Mia', 'WhatsApp'), 0, '3', '#22c55e', true, 'WhatsApp'));
 tile(830, 411, 1, c => D.weather(c, { city: 'Zagreb', now: 8, code: 61, day: true, high: 9, low: 5 }, 3));
 tile(970, 411, 1, c => D.news(c, 'missed', at, D.newsLines('missed', 'Alex', ''), 0, '', '#e5484d', true, ''));

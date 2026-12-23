@@ -67,7 +67,7 @@ Rectangle {
     color: "#000000"
 
     function begin() { since = Date.now(); t = 0 }
-    onRingingChanged: { begin(); if (!ringing && !appCall) letTen() }        // what we asked for as the phone was opened must not outlast the call
+    onRingingChanged: { begin(); if (ringing) relight(); else if (!appCall) letTen() }       // what we asked for as the phone was opened must not outlast the call
     onIndexChanged: { current = pageId(index); begin() }
     onLitChanged: {
         if (!lit) {
@@ -129,7 +129,7 @@ Rectangle {
         if (appCall) { tooLong.restart(); if (shut) holdCall() }
         else { tooLong.stop(); index = music && news.length > 0 ? 1 : 0; if (!ringing) stay() }
     }
-    function holdCall() { if (ringing) return; shimmer.call("KeepLit", [false]); shimmer.call("KeepLit", [true]) }
+    function holdCall() { if (ringing) return; shimmer.call("KeepLit", [false]); shimmer.call("KeepLit", [true]); relight() }
     Timer { id: tooLong; interval: 90000; onTriggered: { root.callDone = root.appCall ? root.appCall.id : ""; root.collect() } }
 
     // ---------- the volume keys ----------
@@ -296,6 +296,7 @@ Rectangle {
         if (plugged) {          // light first: the panel needs half a second
             greeting = true
             shimmer.call("KeepLit", [true])
+            relight()
             letGo.restart()
         }
         charging = on
@@ -362,7 +363,7 @@ Rectangle {
         litAt = Date.now()
         if (stays.running) stays.restart()
         if (keys.exists) stay()
-        else { shimmer.call("Freeze", [true]); shimmer.call("Freeze", [false]) }    // the 10 s a key gives, and it turns that off
+        else { shimmer.call("Freeze", [true]); shimmer.call("Freeze", [false]); relight() }     // the 10 s a key gives, and it turns that off
     }
     property double litAt: 0
     Timer { id: stays; interval: 7000; repeat: true; running: root.alarmState === 1 && !root.ringing; onTriggered: root.light() }
@@ -631,6 +632,12 @@ Rectangle {
         return "#a8a8a8"
     }
 
+    // ---------- signal ----------
+
+    // Without a piece of the phone that it needs there are no signs, and the clock stands alone.
+    Loader { id: network; source: "Network.qml" }
+    Binding { target: network.item; property: "lit"; value: root.lit && root.page.source === "Dots.qml" }
+
     // ---------- weather ----------
 
     // From open-meteo.com, free and without an account; it is told the place below and nothing else.
@@ -732,19 +739,30 @@ Rectangle {
     onShutChanged: {
         shutAt = shut ? Date.now() : 0
         if (shut) closed(); else first = 0
-        if (shut) { if (wipe.running) { wipe.stop(); shimmer.call("KeepLit", [false]) } return }
+        if (shut) { if (wipe.running) { wipe.stop(); shimmer.call("KeepLit", [false]) } if (over && lit) letTen(); return }
         sure = false
         shimmer.call("KeepLit", [true])
         wipe.restart()
     }
     Timer { id: wipe; interval: 1500; onTriggered: if (!root.busy) shimmer.call("KeepLit", [false]) }
     Timer { interval: 2000; running: root.lit && !root.shut; onTriggered: root.sure = true }
-    // And as the ten seconds end, just before the service turns the light off. If the cover is lit
-    // even so (something else keeps it), the page comes back.
+    // And as the ten seconds end. The service turns the light off up to a second later, and black
+    // with the light still behind it looks grey: so the page turns the light off itself, and the
+    // black picture follows in the dark. If the cover is wanted after that (a key, a call, something
+    // new, or something else keeps it lit), light and page come back.
     property bool over: false
-    function letTen() { shimmer.call("KeepLit", [false]); over = false; ending.restart() }
-    Timer { id: ending; interval: 10000; onTriggered: if (root.lit && !root.busy && !root.greeting && root.alarmState === 0) root.over = true }
-    Timer { interval: 3000; running: root.over && root.lit; onTriggered: root.over = false }
+    property double tenSince: 0
+    function letTen() { shimmer.call("KeepLit", [false]); relight(); tenSince = Date.now(); ending.restart() }
+    function relight() { over = false; if (lit && shut && Date.now() - litSince > 1000) shimmer.call("SetPower", [true]) }     // does nothing to a light that is on
+    Timer {
+        id: ending; interval: 10000
+        onTriggered: {
+            if (!root.lit || root.busy || root.greeting || root.alarmState > 0) return
+            if (root.shut && Date.now() - root.tenSince < 10500) shimmer.call("SetPower", [false])     // too late: that may be the next light already
+            root.over = true
+        }
+    }
+    Timer { interval: 3000; running: root.over && root.lit; onTriggered: root.relight() }
     Rectangle { z: 2; anchors.fill: parent; color: "#000000"; visible: (!root.shut && !root.sure) || (root.over && !root.busy && root.alarmState === 0) }
 
     // Shut and off the charger the phone falls asleep within a second, lit cover or not: the picture
@@ -809,6 +827,7 @@ Rectangle {
                 Binding { target: view.item; property: "time"; value: root.time }
                 Binding { target: view.item; property: "level"; value: root.level }
                 Binding { target: view.item; property: "lit"; value: root.lit && view.on }
+                Binding { target: view.item; property: "signs"; value: network.item ? network.item.signs : null; when: modelData === "Dots" }
                 Binding { target: view.item; property: "song"; value: root.song; when: modelData === "DotsMusic" }
                 Binding { target: view.item; property: "artist"; value: root.artist; when: modelData === "DotsMusic" }
                 Binding { target: view.item; property: "skip"; value: root.skip; when: modelData === "DotsMusic" }

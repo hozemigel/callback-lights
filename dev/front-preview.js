@@ -5,7 +5,7 @@
 const fs = require('fs'), zlib = require('zlib'), path = require('path');
 const root = path.join(__dirname, '..'), out = path.join(root, 'assets/front');
 const D = new Function(fs.readFileSync(path.join(root, 'helper/front/Draw.js'), 'utf8').replace('.pragma library', '') +
-  ';return { news, newsLines, board, dotsMid, bigClock, weather, word, music, musicLines, alarm, clear, clearLines, dots, dot, wide, clock, glow, BIG, BOLT, YELLOW, SMALL, WHITE, BLUE }')();
+  ';return { news, newsLines, face, board, dotsMid, bigClock, weather, word, music, musicLines, alarm, clear, clearLines, dots, dot, wide, clock, glow, BIG, BOLT, YELLOW, SMALL, WHITE, BLUE }')();
 
 function png(file, w, h, at) { // at(x, y) = colour as 0xRRGGBB, or -1 for none
   const seen = new Map(), rows = Buffer.alloc((w + 1) * h);
@@ -39,7 +39,7 @@ function page(name, draw) { const px = pixels(draw); png(path.join(out, name + '
 
 fs.mkdirSync(out, { recursive: true });
 const t = new Date(2026, 11, 22, 18, 40);
-const clock = c => { D.board(c); D.dotsMid(c, D.SMALL, 'TUE 22', 5, D.WHITE); D.bigClock(c, 18, 40, true, D.BLUE); D.dotsMid(c, D.SMALL, '79%', 30, D.WHITE); };
+const clock = c => D.face(c, t, 79, true, { mobile: 'bars', bars: 4, kind: 'LTE', wifi: 3 });
 const message = (who, app, colour, many) => c => D.news(c, 'message', t, D.newsLines('message', who, app), 0, many, colour, true, app);
 const mia = message('Mia', 'WhatsApp', '#22c55e', '3');
 page('clock', clock);

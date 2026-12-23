@@ -41,11 +41,7 @@
   function on(t) { return still || Math.floor(t) % 2 === 0; }
   var paint = {
     clock: function (c, t) {
-      var d = new Date();
-      D.board(c);
-      D.dotsMid(c, D.SMALL, D.DAYS[d.getDay()].toUpperCase() + ' ' + d.getDate(), 5, D.WHITE);
-      D.bigClock(c, d.getHours(), d.getMinutes(), on(t), D.BLUE);
-      D.dotsMid(c, D.SMALL, '79%', 30, D.WHITE);
+      D.face(c, new Date(), 79, on(t), { mobile: 'bars', bars: 4, kind: 'LTE', wifi: 3 });
     },
     message: function (c) { D.news(c, 'message', new Date(), D.newsLines('message', 'Mia', 'WhatsApp'), 0, '3', WHATSAPP, true, 'WhatsApp'); },
     missed: function (c) { D.news(c, 'missed', new Date(), D.newsLines('missed', 'Alex', ''), 0, '', D.LOW, true, ''); },

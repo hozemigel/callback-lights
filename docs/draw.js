@@ -122,14 +122,14 @@ function dots(ctx, set, s, c, r, color) {
 
 function dotsMid(ctx, set, s, r, color, mid) { dots(ctx, set, s, Math.round((mid || 15) - wide(set, s) / 2), r, color) }
 
-// The time across the board; one digit for the hour stands in the middle too
-function bigClock(ctx, h, m, colon, color) {
-    var v = hour(h) + two(m), at = [0, 7, 17, 24], rows = [17, 18, 21, 22], x = v.length < 4 ? -3 : 0
+// The time across the board; one digit for the hour stands in the middle too. down: rows lower than usual
+function bigClock(ctx, h, m, colon, color, down) {
+    var v = hour(h) + two(m), at = [0, 7, 17, 24], rows = [3, 4, 7, 8], x = v.length < 4 ? -3 : 0, top = 14 + (down || 0)
     if (x) v = " " + v
-    for (var i = x ? 1 : 0; i < 4; i++) dots(ctx, BIG, v.charAt(i), at[i] + x, 14, color)
+    for (var i = x ? 1 : 0; i < 4; i++) dots(ctx, BIG, v.charAt(i), at[i] + x, top, color)
     if (!colon) return
     ctx.fillStyle = color
-    for (var r = 0; r < 4; r++) { dot(ctx, 14 + x, rows[r]); dot(ctx, 15 + x, rows[r]) }
+    for (var r = 0; r < 4; r++) { dot(ctx, 14 + x, top + rows[r]); dot(ctx, 15 + x, top + rows[r]) }
 }
 
 // White mixed into a colour, k from 0 to 1
@@ -326,6 +326,58 @@ function fineOn(ctx, w, left, y, color) {
     ctx.fillStyle = color
     fine(ctx, w, left, y)
 }
+
+// ---------- the clock ----------
+// In a line on top, 14 px high: the mobile network on the left, Wi-Fi on the right. The number of
+// a cell says from how much signal on it is lit, the rest stays dark. Cells are 2 px, as in the small
+// letters; only Wi-Fi is in single pixels, its arcs run together in bigger ones.
+var UNLIT = "#3a3a3a"
+var KINDS = { "LTE": ["1...111.111","1....1..1..","1....1..11.","1....1..1..","111..1..111"], "5G": ["111.111","1...1..","111.1.1","..1.1.1","111.111"],
+              "3G": ["111.111","..1.1..",".11.1.1","..1.1.1","111.111"], "2G": ["111.111","..1.1..","111.1.1","1...1.1","111.111"] }
+var FAN = ["......33333333......","...33333333333333...",".333333333333333333.","33333..........33333","333..............333",
+           ".......222222.......",".....2222222222.....","....222222222222....","....222......222....","....................",
+           ".........11.........","........1111........","........1111........",".........11........."]
+var PLANE = ["....1....","....1....","..11111..","111111111","....1....","....1....","...111..."]
+function cells(ctx, rows, left, y, size, much) {
+    for (var edge = 1; edge >= 0; edge--)               // the black around all of it first
+        for (var j = 0; j < rows.length; j++)
+            for (var k = 0, n; k < rows[j].length; k += n) {
+                var from = rows[j].charAt(k)
+                n = 1
+                while (rows[j].charAt(k + n) === from) n++          // the same beside it: in one piece
+                if (from === ".") continue
+                ctx.fillStyle = edge ? "#000000" : Number(from) <= much ? WHITE : UNLIT
+                ctx.fillRect(left + k * size - edge, y + j * size - edge, n * size + 2 * edge, size + 2 * edge)
+            }
+}
+// Five, 3 px wide, each 3 px higher than the one before
+function bars(ctx, left, bottom, much) {
+    for (var edge = 1; edge >= 0; edge--)
+        for (var i = 0; i < 5; i++) {
+            ctx.fillStyle = edge ? "#000000" : i < much ? WHITE : UNLIT
+            ctx.fillRect(left + i * 5 - edge, bottom - 2 - i * 3 - edge, 3 + 2 * edge, 2 + i * 3 + 2 * edge)
+        }
+}
+// n as Network.qml tells it: mobile = bars, none (no SIM), plane, or empty: not known yet
+function signal(ctx, n) {
+    if (n.mobile === "plane") cells(ctx, PLANE, 4, 5, 2, 1)
+    if (n.mobile === "none") fineOn(ctx, word("NO SIM"), 2, 9, WHITE)
+    if (n.mobile === "bars") {
+        bars(ctx, 4, 19, n.bars)
+        if (KINDS[n.kind]) cells(ctx, KINDS[n.kind], 32, 9, 2, 1)
+    }
+    if (n.wifi > 0) cells(ctx, FAN, 104, 5, 1, n.wifi)
+}
+// Without n: no signs, and the rest in the middle
+function face(ctx, time, level, colon, n) {
+    board(ctx)
+    if (n) signal(ctx, n)
+    dotsMid(ctx, SMALL, DAYS[time.getDay()].toUpperCase() + " " + time.getDate(), n ? 9 : 5, WHITE)
+    bigClock(ctx, time.getHours(), time.getMinutes(), colon, BLUE, n ? 3 : 0)
+    if (level >= 0) dotsMid(ctx, SMALL, level + "%", n ? 32 : 30, level <= 15 ? LOW : WHITE)
+}
+
+// ---------- the music page ----------
 // from: the first line shown of a song too long even so
 function music(ctx, time, lines, from, skip) {
     board(ctx)
@@ -532,5 +584,5 @@ function clear(ctx, lines, done) {
     fineOn(ctx, yes, 3, 134, LOW)
     fineOn(ctx, no, 61 - no.width, 134, WHITE)
 }
-return { WHITE: WHITE, BLUE: BLUE, LOW: LOW, GREEN: GREEN, YELLOW: YELLOW, DAYS: DAYS, SMALL: SMALL, BIG: BIG, BOLT: BOLT, word: word, board: board, dot: dot, dots: dots, dotsMid: dotsMid, picture: picture, bigClock: bigClock, glow: glow, clock: clock, setTwelve: setTwelve, news: news, newsLines: newsLines, music: music, musicLines: musicLines, weather: weather, alarm: alarm, clear: clear, clearLines: clearLines }
+return { WHITE: WHITE, BLUE: BLUE, LOW: LOW, GREEN: GREEN, YELLOW: YELLOW, DAYS: DAYS, SMALL: SMALL, BIG: BIG, BOLT: BOLT, word: word, board: board, dot: dot, dots: dots, dotsMid: dotsMid, picture: picture, bigClock: bigClock, face: face, glow: glow, clock: clock, setTwelve: setTwelve, news: news, newsLines: newsLines, music: music, musicLines: musicLines, weather: weather, alarm: alarm, clear: clear, clearLines: clearLines }
 })()

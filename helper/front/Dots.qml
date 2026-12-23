@@ -1,14 +1,16 @@
 import QtQuick 2.6
 import "Draw.js" as D
 
-// A board of light dots: date, time, battery.
+// A board of light dots: signal, date, time, battery.
 Item {
     id: s
     property date time
     property int level
     property bool lit
     property real t
+    property var signs: null        // from Network.qml
     property bool colon: true
+    onSignsChanged: board.requestPaint()
     onTimeChanged: board.requestPaint()
     onLevelChanged: board.requestPaint()
     onColonChanged: board.requestPaint()
@@ -22,12 +24,6 @@ Item {
     Canvas {
         id: board
         anchors.fill: parent
-        onPaint: {
-            var ctx = getContext("2d")
-            D.board(ctx)
-            D.dotsMid(ctx, D.SMALL, D.DAYS[s.time.getDay()].toUpperCase() + " " + s.time.getDate(), 5, D.WHITE)
-            D.bigClock(ctx, s.time.getHours(), s.time.getMinutes(), s.colon, D.BLUE)
-            if (s.level >= 0) D.dotsMid(ctx, D.SMALL, s.level + "%", 30, s.level <= 15 ? D.LOW : D.WHITE)
-        }
+        onPaint: D.face(getContext("2d"), s.time, s.level, s.colon, s.signs)
     }
 }

@@ -4,6 +4,15 @@ What changed in Lights, newest first. The website shows the same text: https://h
 
 To update with the helper, install the new `lights-helper.rpm`: since 1.9.4 it carries the app too. Without the helper, install the new `lights.apk`. Your settings stay.
 
+## 2.0.4 (2026-12-23): Signal and Wi-Fi on the clock
+
+### New
+- **Mobile signal and Wi-Fi** above the clock on the front screen: five bars with the kind of network (LTE, 3G), and Wi-Fi in three steps. Without a SIM card it says NO SIM, and in flight mode there is a plane.
+- The closed phone does not measure the mobile signal: until the network changes, the bars stay as they were when you closed it, as on the phone's own page. Wi-Fi is always fresh.
+
+### Fixed
+- When its time is up, the front screen goes dark at once. Before, it glowed grey for up to a second first.
+
 ## 2.0.3 (2026-12-23): Weather for up to three cities
 
 ### New

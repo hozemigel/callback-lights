@@ -1,0 +1,3 @@
+Mobile signal, the kind of network and Wi-Fi above the clock on the front screen.
+Without a SIM card it says NO SIM, in flight mode there is a plane.
+The front screen goes dark at once when its time is up, without the grey glow before.
