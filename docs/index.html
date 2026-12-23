@@ -18,15 +18,14 @@
 <script defer src="draw.js"></script>
 <script defer src="site.js"></script>
 </head>
-<body>
+<body class="home">
 <a class="skip" href="#main">Skip to the page</a>
 
 <header class="top wrap">
   <a class="brand" href="#main"><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span data-dots>Lights</span></a>
   <nav class="pills" aria-label="Main">
-    <a class="pill" href="#get" style="--led:#18c418"><i></i><span data-dots>Download</span></a>
-    <a class="pill" href="https://github.com/hozemigel/callback-lights" style="--led:#5ab9ff"><i></i><span data-dots>GitHub</span></a>
-    <a class="pill coffee" href="https://buymeacoffee.com/hozemigel" style="--led:#ffdd00"><i></i><span data-dots>Buy me a coffee</span></a>
+    <a class="pill" href="https://github.com/hozemigel/callback-lights">GitHub</a>
+    <a class="pill coffee" href="https://buymeacoffee.com/hozemigel">Buy me a coffee</a>
   </nav>
 </header>
 
@@ -34,10 +33,11 @@
 <section class="hero wrap">
   <div class="intro">
     <h1 data-dots>Lights</h1>
-    <p class="sub" data-dots>for the Callback 8020</p>
+    <p class="sub">for the Callback 8020</p>
     <p class="lead">Pick the light colours for every app and person, and give the small front screen a new look in retro dots.</p>
-    <p class="note">Free and open source. Unofficial: not made or endorsed by Commodore or Jolla.</p>
-    <p class="news"><a class="pill" href="changes.html" style="--led:#ff9a3c"><i></i><span id="latest" data-dots>Changelog 2.0.2</span></a></p>
+    <p class="note">The app alone lights up for your Android apps. Calls, SMS, charging and the front screen need the helper, an optional extra.</p>
+    <p class="start"><a class="pill main" href="#get">Get the app</a></p>
+    <p class="note">Version <span id="latest">2.0.2</span>, <a href="changes.html">see what changed</a>. Free, open source and unofficial.</p>
   </div>
 
   <div class="device" role="group" aria-label="The front screen, to try: the two keys are the volume keys">
@@ -46,16 +46,16 @@
       <button type="button" class="key" data-way="1" aria-label="Volume up"><svg aria-hidden="true" viewBox="0 0 6 6"><rect x="2" y="0" width=".84" height=".84"/><rect x="3" y="0" width=".84" height=".84"/><rect x="2" y="1" width=".84" height=".84"/><rect x="3" y="1" width=".84" height=".84"/><rect x="0" y="2" width=".84" height=".84"/><rect x="1" y="2" width=".84" height=".84"/><rect x="2" y="2" width=".84" height=".84"/><rect x="3" y="2" width=".84" height=".84"/><rect x="4" y="2" width=".84" height=".84"/><rect x="5" y="2" width=".84" height=".84"/><rect x="0" y="3" width=".84" height=".84"/><rect x="1" y="3" width=".84" height=".84"/><rect x="2" y="3" width=".84" height=".84"/><rect x="3" y="3" width=".84" height=".84"/><rect x="4" y="3" width=".84" height=".84"/><rect x="5" y="3" width=".84" height=".84"/><rect x="2" y="4" width=".84" height=".84"/><rect x="3" y="4" width=".84" height=".84"/><rect x="2" y="5" width=".84" height=".84"/><rect x="3" y="5" width=".84" height=".84"/></svg></button>
       <button type="button" class="key" data-way="-1" aria-label="Volume down"><svg aria-hidden="true" viewBox="0 0 6 6"><rect x="0" y="2" width=".84" height=".84"/><rect x="1" y="2" width=".84" height=".84"/><rect x="2" y="2" width=".84" height=".84"/><rect x="3" y="2" width=".84" height=".84"/><rect x="4" y="2" width=".84" height=".84"/><rect x="5" y="2" width=".84" height=".84"/><rect x="0" y="3" width=".84" height=".84"/><rect x="1" y="3" width=".84" height=".84"/><rect x="2" y="3" width=".84" height=".84"/><rect x="3" y="3" width=".84" height=".84"/><rect x="4" y="3" width=".84" height=".84"/><rect x="5" y="3" width=".84" height=".84"/></svg></button>
     </div>
-    <p class="hint"><span id="hint" aria-live="polite">Try the two volume keys.</span> <button type="button" id="pause">Pause</button></p>
+    <p class="hint" id="hint" aria-live="polite">Try the two volume keys.</p>
   </div>
 </section>
 
 <hr class="wrap">
 
-<section class="lights wrap">
+<section class="split wrap">
   <div>
     <h2 data-dots>Five lights</h2>
-    <p>Any mix of red, orange, yellow, green and blue: steady, blink, fade or chase, for 5 to 60 seconds or until you have read the message. One person can have their own: WhatsApp blinks green for Mia and red for Alex.</p>
+    <p>Any mix of red, orange, yellow, green and blue: steady, blink, fade or chase, for 5 to 60 seconds or until you have read the message. A person can have their own colours: WhatsApp blinks green for Mia and red for Alex.</p>
     <div class="lamp">
       <div class="leds" role="group" aria-label="The five lights, press to switch on or off">
         <button type="button" class="led" style="--c:#ff5040" aria-label="Red light" aria-pressed="false"></button>
@@ -72,7 +72,7 @@
       </div>
       <p class="says" id="says" aria-live="polite">WhatsApp: blue, blinking</p>
     </div>
-    <p class="note">Press the lights to make your own mix, or try one of these.</p>
+    <p class="note">Press the lights to make your own mix, or try one of these. Charging and Battery low need the helper.</p>
     <div class="examples">
       <div role="group" aria-label="WhatsApp and two people">
         <button type="button" class="ex" data-on="4" data-mode="blink" aria-pressed="true"><span>WhatsApp</span></button>
@@ -80,8 +80,8 @@
         <button type="button" class="ex person" data-on="0" data-mode="blink" aria-pressed="false"><span>Alex</span></button>
       </div>
       <div role="group" aria-label="The phone">
-        <button type="button" class="ex" data-on="0" data-mode="fade" aria-pressed="false"><span>Charging</span></button>
-        <button type="button" class="ex" data-on="1" data-mode="blink" aria-pressed="false"><span>Battery low</span></button>
+        <button type="button" class="ex" data-on="0" data-mode="fade" aria-pressed="false"><span>Charging <small>helper</small></span></button>
+        <button type="button" class="ex" data-on="1" data-mode="blink" aria-pressed="false"><span>Battery low <small>helper</small></span></button>
         <button type="button" class="ex" data-on="01234" data-mode="chase" aria-pressed="false"><span>All five</span></button>
       </div>
     </div>
@@ -97,17 +97,17 @@
 <section class="front wrap">
   <div>
     <h2 data-dots>Front screen</h2>
-    <p>With the phone closed it shows the clock, messages, calls, music, weather, alarms and charging. It shows who wrote, never the text. It comes with the helper and is off until you turn it on.</p>
+    <p>With the phone closed it shows the clock, messages, calls, music, weather, alarms and charging. It shows who wrote, never the text. It needs <a href="#get">the helper</a> and is off until you turn it on in Lights.</p>
     <table>
       <thead><tr><th scope="col"><span class="sr">Page</span></th><th scope="col">Volume up</th><th scope="col">Volume down</th></tr></thead>
       <tbody>
-        <tr><th scope="row">Clock, weather</th><td>next page</td><td>page back</td></tr>
+        <tr><th scope="row">Clock, weather</th><td>next page</td><td>previous page</td></tr>
         <tr><th scope="row">Message, missed call</th><td>next page</td><td>asks CLEAR?</td></tr>
-        <tr><th scope="row">Music</th><td>next song</td><td>song back</td></tr>
+        <tr><th scope="row">Music</th><td>next song</td><td>previous song</td></tr>
         <tr><th scope="row">Alarm</th><td>snooze</td><td>snooze</td></tr>
       </tbody>
     </table>
-    <p class="note">On music, hold a key to change the page.</p>
+    <p class="note">After CLEAR? press volume down again to clear it, or volume up to keep it. On music, hold a key to change the page.</p>
   </div>
   <div class="tiles">
     <canvas data-page="clock" role="img" aria-label="Clock page"></canvas>
@@ -124,14 +124,15 @@
 
 <hr class="wrap">
 
-<section class="more wrap">
+<section class="split wrap">
   <div>
     <h2 data-dots>Battery and tweaks</h2>
-    <p>Battery shows what the phone draws, how warm it is and, with the helper, what kept it awake. Tweaks can turn IPv6 off on Wi-Fi, bring back the phone's blue light or send sound to Bluetooth.</p>
+    <p>Some home routers check on the phone over IPv6 every few seconds, and each check wakes it up. With IPv6 turned off in Tweaks, a full battery lasted about 5 days in standby. With it on, about 3.5. Here is <a href="https://github.com/hozemigel/callback-lights/blob/main/docs/battery.md">the battery test</a>.</p>
+    <p>Tweaks also sends sound to the speaker or to Bluetooth when it gets stuck on the wrong one. Battery shows how much power the phone uses and what keeps waking it.</p>
+    <p class="note">Tweaks needs the helper. Without it, Battery shows only the level, the power and the temperature.</p>
   </div>
   <div class="shots">
     <img src="menu.png" width="240" height="320" loading="lazy" alt="The menu: Notifications, Front screen, Battery, Tweaks, Helper and Updates">
-    <img src="battery.png" width="240" height="320" loading="lazy" alt="Battery: 30 percent, charging with 1.7 watts, 34 degrees">
     <img src="tweaks.png" width="240" height="320" loading="lazy" alt="Tweaks: IPv6 on Wi-Fi, Blue light and Sound out">
   </div>
 </section>
@@ -140,27 +141,24 @@
 
 <section class="get wrap" id="get">
   <h2 data-dots>Get it</h2>
-  <p class="intro-line">Everyone installs the app. The helper is an extra you can add to it, not a second choice instead of it.</p>
-  <ol class="files">
-    <li>
-      <p class="no" aria-hidden="true" data-dots>1</p>
-      <p class="who" style="--led:#18c418"><i></i>Everyone</p>
-      <h3>Install the app</h3>
-      <p>Download <code>lights.apk</code>, open it on the phone and allow notification access. No root. This gives you the light colours for your apps.</p>
+  <p class="intro-line">Install the app first. The helper is an extra on top of it.</p>
+  <div class="files">
+    <div>
+      <h3>The app</h3>
+      <p>Light colours for your Android apps. No root. Copy <code>lights.apk</code> to Downloads on the phone over USB, open it there and allow notification access.</p>
       <p class="how">If the phone refuses to install it, allow <strong>Untrusted software</strong> in Settings.</p>
-      <a class="pill" href="https://github.com/hozemigel/callback-lights/releases/latest/download/lights.apk" style="--led:#18c418"><i></i><span data-dots>Get the app</span></a>
-    </li>
-    <li>
-      <p class="no" aria-hidden="true" data-dots>2</p>
-      <p class="who" style="--led:#ff9a3c"><i></i>Only if you want more</p>
-      <h3>Add the helper</h3>
-      <p>For calls, SMS, charging, battery and the front screen. It runs with root rights, so <a href="https://github.com/hozemigel/callback-lights#part-2-the-helper-optional">read the notes</a> first.</p>
-      <p class="how">Easiest from the app: <strong>Helper</strong>, <strong>Download</strong>, then open the file in <strong>Files</strong>, <strong>Downloads</strong>.</p>
-      <a class="pill" href="https://github.com/hozemigel/callback-lights/releases/latest/download/lights-helper.rpm" style="--led:#ff9a3c"><i></i><span data-dots>Get the helper</span></a>
-    </li>
-  </ol>
+      <p class="how">From 23:00 to 07:00 the lights stay off and only <strong>Test</strong> works. You can change that in Lights, under <strong>Quiet hours</strong>.</p>
+      <a class="pill main" href="https://github.com/hozemigel/callback-lights/releases/latest/download/lights.apk">Download lights.apk</a>
+    </div>
+    <div>
+      <h3>The helper (optional)</h3>
+      <p>Adds calls, SMS, charging, low battery, the front screen and Tweaks. It runs with root rights, so <a href="https://github.com/hozemigel/callback-lights#part-2-the-helper-optional">read the notes</a> first.</p>
+      <p class="how">The easiest way is on the phone: open Lights, choose <strong>Helper</strong>, then <strong>Download</strong>. The browser page stays white, which is normal. The file is in <strong>Files</strong>, <strong>Downloads</strong>: open it there.</p>
+      <a class="pill" href="https://github.com/hozemigel/callback-lights/releases/latest/download/lights-helper.rpm">Download lights-helper.rpm</a>
+    </div>
+  </div>
   <p class="note">Updating later: with the helper, the new <code>lights-helper.rpm</code> updates both. Without it, install the new <code>lights.apk</code>.</p>
-  <p class="note">Tested on one phone, with Sailfish OS 5.3.0.27. The front screen needs a recent system.</p>
+  <p class="note">Tested on one phone, with Sailfish OS 5.3.0.27. If Lights says <strong>Update Sailfish OS first</strong>, the front screen needs that update.</p>
 </section>
 </main>
 

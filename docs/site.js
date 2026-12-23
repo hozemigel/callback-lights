@@ -15,7 +15,7 @@
   }
   Array.prototype.forEach.call(document.querySelectorAll('[data-dots]'), function (el) {
     var text = el.textContent.trim();
-    var size = el.closest('.pill, .brand') || (el.classList.contains('sub') && window.innerWidth < 360) ? 0.97 : 0.8;
+    var size = el.closest('.brand') ? 0.97 : 0.8;
     el.innerHTML = '<span class="sr">' + text + '</span>' + text.split(/\s+/).map(function (word) { return letters(word, size); }).join('');
     el.classList.add('dotted');
   });
@@ -85,7 +85,7 @@
   var a = document.createElement('canvas'), b = document.createElement('canvas'), ac = surface(a, 4), bc = surface(b, 4);
   var ALL = ['clock', 'message', 'missed', 'music', 'weather', 'charge', 'alarm'];
   var gone = {}, at = 'clock', mode = 'page', asked = 0, shown = 0, slide = null;
-  var pressed = -1e9, paused = false, born = 0, skipTimer;
+  var touched = false, born = 0, skipTimer;
   var hint = document.getElementById('hint');
   function list() { return ALL.filter(function (p) { return !gone[p]; }); }
   function view(c, now) {                  // what is on the screen, or sliding onto it
@@ -120,7 +120,7 @@
     }, 1000);
   }
   function press(way, held) {
-    pressed = performance.now();
+    touched = true;                        // from now on the pages turn only by the keys
     if (mode === 'done') return;
     if (mode === 'ask') { if (way > 0) no(); else yes(); return; }
     if (at === 'alarm' && !snoozed) { snoozed = true; name(); return; }
@@ -136,7 +136,7 @@
   function draw(now) {
     if (!born) born = now;
     if (mode === 'ask' && now - asked > 5000) no();
-    if (!paused && !still && mode === 'page' && now - shown > 4500 && now - pressed > 9000) turn(1);   // left alone, it turns by itself again
+    if (!touched && !still && now - shown > 4500) turn(1);      // until a key is pressed, it turns by itself
     view(bc, now);
     if (!still && now - born < 500) {       // switching on: the dots come row by row
       sc.fillStyle = '#000'; sc.fillRect(0, 0, 512, 640);
@@ -183,13 +183,6 @@
   var device = document.querySelector('.device'), ARROWS = { ArrowUp: 1, ArrowDown: -1 };
   device.addEventListener('keydown', function (e) { var w = ARROWS[e.key]; if (!w) return; e.preventDefault(); if (!e.repeat) keyDown(w, buttons[w]); });
   device.addEventListener('keyup', function (e) { var w = ARROWS[e.key]; if (w) keyUp(w); });
-  document.getElementById('pause').addEventListener('click', function () {
-    paused = !paused;
-    pressed = -1e9;
-    shown = performance.now();
-    this.textContent = paused ? 'Play' : 'Pause';
-  });
-  if (still) document.getElementById('pause').hidden = true;
 
   // ---------- all the pages at once ----------
   var tiles = Array.prototype.map.call(document.querySelectorAll('.tiles canvas'), function (canvas) {
@@ -203,7 +196,7 @@
     });
   }
 
-  // ---------- the five lights: press them, fifteen seconds as in the app ----------
+  // ---------- the five lights: press them; they go on for as long as you look ----------
   var each = Array.prototype.forEach;
   var leds = document.querySelectorAll('.led'), modes = document.querySelectorAll('.modes button'), examples = document.querySelectorAll('.ex');
   var says = document.getElementById('says');
@@ -220,7 +213,7 @@
     each.call(examples, function (e) { e.setAttribute('aria-pressed', String(e === who)); });
     each.call(leds, function (led, i) { led.setAttribute('aria-pressed', String(on.indexOf(String(i)) >= 0)); });
     each.call(modes, function (m) { m.setAttribute('aria-pressed', String(m.dataset.mode === mode)); });
-    var name = who ? who.textContent : 'Your mix';
+    var name = who ? who.querySelector('span').firstChild.data.trim() : 'Your mix';
     says.textContent = on ? name + (name.toLowerCase() === mix(on) ? ', ' : ': ' + mix(on) + ', ') + HOW[mode] : 'All off. Press a light.';
   }
   each.call(leds, function (led, i) {
@@ -248,7 +241,6 @@
       var v = 0;
       if (lamp.on.indexOf(String(i)) >= 0) {
         if (still) v = 1;
-        else if (s > 15) v = 0;
         else if (lamp.mode === 'steady') v = 1;
         else if (lamp.mode === 'blink') v = s % 1 < 0.5 ? 1 : 0;
         else if (lamp.mode === 'fade') v = 0.5 - 0.5 * Math.cos(s * Math.PI);

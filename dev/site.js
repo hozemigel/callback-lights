@@ -64,7 +64,7 @@ if (!entries.length || entries[0].split(' ')[0] !== version) throw new Error('CH
 const inline = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/`([^`]+)`/g, '<code>$1</code>')
   .replace(/\[([^\]]+)\]\((https:[^)\s]+)\)/g, '<a href="$2">$1</a>');
-const LAMPS = { New: '#18c418', Fixed: '#f5c000', Changed: '#5ab9ff' };
+const PARTS = ['New', 'Fixed', 'Changed'];
 const month = 'January February March April May June July August September October November December'.split(' ');
 const repo = 'https://github.com/hozemigel/callback-lights';
 const articles = entries.map((entry, n) => {
@@ -78,8 +78,8 @@ const articles = entries.map((entry, n) => {
     if (line.startsWith('### ')) {
       close();
       const word = line.slice(4).trim();
-      if (!LAMPS[word]) throw new Error('CHANGELOG.md, unknown part: ' + line);
-      html += `      <h4 style="--led:${LAMPS[word]}"><i></i>${word}</h4>\n`;
+      if (!PARTS.includes(word)) throw new Error('CHANGELOG.md, unknown part: ' + line);
+      html += `      <h4>${word}</h4>\n`;
     } else if (line.startsWith('- ')) {
       if (!list) html += '      <ul>\n';
       list = true;
@@ -99,10 +99,10 @@ ${html}    </div>
   </article>`;
 });
 
-const index = path.join(docs, 'index.html'), link = /(<span id="latest" data-dots>)[^<]*(<\/span>)/;
+const index = path.join(docs, 'index.html'), link = /(<span id="latest">)[^<]*(<\/span>)/;
 let page = fs.readFileSync(index, 'utf8');
-if (!link.test(page)) throw new Error('docs/index.html has lost its link to the changelog');
-fs.writeFileSync(index, page.replace(link, `$1Changelog ${version}$2`));
+if (!link.test(page)) throw new Error('docs/index.html has lost the version');
+fs.writeFileSync(index, page.replace(link, `$1${version}$2`));
 const footer = page.slice(page.indexOf('<footer'), page.indexOf('</footer>') + 9);
 fs.writeFileSync(path.join(docs, 'changes.html'), `<!DOCTYPE html>
 <!-- Made from CHANGELOG.md by dev/site.js: change it there -->
@@ -125,9 +125,9 @@ fs.writeFileSync(path.join(docs, 'changes.html'), `<!DOCTYPE html>
 <header class="top wrap">
   <a class="brand" href="index.html"><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span data-dots>Lights</span></a>
   <nav class="pills" aria-label="Main">
-    <a class="pill" href="index.html#get" style="--led:#18c418"><i></i><span data-dots>Download</span></a>
-    <a class="pill" href="${repo}" style="--led:#5ab9ff"><i></i><span data-dots>GitHub</span></a>
-    <a class="pill coffee" href="https://buymeacoffee.com/hozemigel" style="--led:#ffdd00"><i></i><span data-dots>Buy me a coffee</span></a>
+    <a class="pill" href="index.html#get">Get the app</a>
+    <a class="pill" href="${repo}">GitHub</a>
+    <a class="pill coffee" href="https://buymeacoffee.com/hozemigel">Buy me a coffee</a>
   </nav>
 </header>
 
