@@ -158,6 +158,38 @@ td { color: var(--muted) }
 .scroll { overflow-x: auto }
 .numbers th, .numbers td { white-space: nowrap; padding-right: 20px }
 .numbers td { color: var(--text) }
+
+/* the guide: big numbers for the steps, small ones for what to press */
+.guide { padding-top: 56px; padding-bottom: 56px; scroll-margin-top: 0 }
+#computer { padding-top: 8px }
+.guide > p { max-width: 36em }
+.guide b { color: #fff; font-weight: 400; background: #23282b; border-radius: 6px; padding: 1px 5px; box-decoration-break: clone; -webkit-box-decoration-break: clone }
+.systems { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; max-width: 640px; margin-top: 24px }
+.systems button { min-height: 72px; padding: 0 10px; font: inherit; font-size: 22px; color: var(--text); background: #000; border: 1px solid #454c51; border-radius: 20px; cursor: pointer }
+.systems button:hover { border-color: #9aa3a8 }
+.systems button[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: #0e1011 }
+.steps { list-style: none; counter-reset: step; margin: 36px 0 0; padding: 0 }
+.steps > li { counter-increment: step; position: relative; padding: 0 0 48px 84px }
+.steps > li:last-child { padding-bottom: 0 }
+.steps > li::before { content: counter(step); position: absolute; left: 0; top: -4px; width: 48px; height: 48px; border: 1px solid #454c51; border-radius: 50%; color: #fff; font-size: 22px; line-height: 46px; text-align: center }
+.steps > li:not(:last-child)::after { content: ""; position: absolute; left: 24px; top: 56px; bottom: 16px; border-left: 1px solid var(--line) }
+.steps h3 { color: #fff; font-size: 27px; line-height: 1.25; margin-bottom: 14px }
+.steps h4 { margin: 24px 0 8px; font-weight: 400; font-size: 16px; color: var(--muted) }
+.steps li ol { margin: 14px 0; padding-left: 26px; max-width: 38em }
+.steps li li { margin-bottom: 10px; padding-left: 4px }
+.steps li li::marker { color: var(--muted) }
+.steps p { max-width: 36em; margin-top: 14px }
+.steps .ok { padding-left: 32px; position: relative; color: var(--text) }
+.steps .ok::before { content: ""; position: absolute; left: 5px; top: 5px; width: 8px; height: 15px; border: solid #18c418; border-width: 0 3px 3px 0; transform: rotate(42deg) }
+.steps .with { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 40px; align-items: start }
+.steps img { display: block; width: 240px; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 14px }
+[data-chosen] [data-for] { display: none }
+[data-chosen="windows"] [data-for="windows"], [data-chosen="macos"] [data-for="macos"], [data-chosen="linux"] [data-for="linux"] { display: block }
+.read { max-width: 760px; margin-top: 28px; padding: 22px 24px 24px; border: 1px solid #6b5a2a; border-radius: 20px; background: #000 }
+.read h3 { color: #f5c000 }
+.answers { margin: 0; max-width: 40em }
+.answers dt { color: #fff; font-size: 22px; line-height: 1.3 }
+.answers dd { margin: 6px 0 26px }
 code { font-size: .9em; overflow-wrap: anywhere }
 
 footer { padding-top: 26px; padding-bottom: 44px; color: var(--muted); font-size: 16px }
@@ -171,7 +203,7 @@ footer p + p a { margin-right: 0; min-height: 0 }
 }
 @media (max-width: 960px) {
   .hero, .split, .front { grid-template-columns: minmax(0, 1fr); gap: 44px }
-  .compare { grid-template-columns: minmax(0, 1fr) }
+  .compare, .steps .with { grid-template-columns: minmax(0, 1fr) }
   .front .tiles { order: 0; max-width: 540px; width: 100%; justify-self: center }
 }
 @media (max-width: 640px) {
@@ -204,6 +236,13 @@ footer p + p a { margin-right: 0; min-height: 0 }
   .shots { width: auto; max-width: none; margin: 0 -24px; padding: 0 24px; gap: 14px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 24px }
   .shots img { flex: none; scroll-snap-align: start }
   .test { padding-top: 36px; padding-bottom: 36px }
+  .guide { padding-top: 36px; padding-bottom: 36px }
+  .systems { gap: 10px }
+  .systems button { min-height: 60px; font-size: 19px; border-radius: 16px }
+  .steps > li { padding-left: 0; padding-top: 62px }
+  .steps > li:not(:last-child)::after { display: none }
+  .steps > li::before { top: 0 }
+  .steps li ol { padding-left: 22px }
   .compare { --n: 5; gap: 14px; margin: 24px 0 28px }
   .compare > div { padding: 18px 16px 22px; border-radius: 20px }
   /* a table that does not fit: one block for each row */

@@ -104,8 +104,10 @@ let page = fs.readFileSync(index, 'utf8');
 if (!link.test(page)) throw new Error('docs/index.html has lost the version');
 fs.writeFileSync(index, page.replace(link, `$1${version}$2`));
 const footer = page.slice(page.indexOf('<footer'), page.indexOf('</footer>') + 9);
-const battery = path.join(docs, 'battery.html'); // written by hand, but for the footer
-fs.writeFileSync(battery, fs.readFileSync(battery, 'utf8').replace(/<footer[\s\S]*<\/footer>/, () => footer));
+for (const name of ['battery.html', 'guide.html']) { // written by hand, but for the footer
+  const file = path.join(docs, name);
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/<footer[\s\S]*<\/footer>/, () => footer));
+}
 fs.writeFileSync(path.join(docs, 'changes.html'), `<!DOCTYPE html>
 <!-- Made from CHANGELOG.md by dev/site.js: change it there -->
 <html lang="en">
