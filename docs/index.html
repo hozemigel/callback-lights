@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lights for the Callback 8020</title>
+<meta name="description" content="Light colours for every app and a front screen in retro dots, for the Commodore Callback 8020. Free and open source.">
+<meta name="theme-color" content="#0e1011">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Lights for the Callback 8020">
+<meta property="og:description" content="Light colours for every app and a front screen in retro dots. Free and open source.">
+<meta property="og:url" content="https://hozemigel.github.io/callback-lights/">
+<meta property="og:image" content="https://hozemigel.github.io/callback-lights/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="SourceSans3-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="site.css">
+<script defer src="draw.js"></script>
+<script defer src="site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+
+<header class="top wrap">
+  <a class="brand" href="#main"><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span data-dots>Lights</span></a>
+  <nav class="pills" aria-label="Main">
+    <a class="pill" href="#get" style="--led:#18c418"><i></i><span data-dots>Download</span></a>
+    <a class="pill" href="https://github.com/hozemigel/callback-lights" style="--led:#5ab9ff"><i></i><span data-dots>GitHub</span></a>
+    <a class="pill coffee" href="https://buymeacoffee.com/hozemigel" style="--led:#ffdd00"><i></i><span data-dots>Buy me a coffee</span></a>
+  </nav>
+</header>
+
+<main id="main">
+<section class="hero wrap">
+  <div class="intro">
+    <h1 data-dots>Lights</h1>
+    <p class="sub" data-dots>for the Callback 8020</p>
+    <p class="lead">Pick the light colours for every app and person, and give the small front screen a new look in retro dots.</p>
+    <p class="note">Free and open source. Unofficial: not made or endorsed by Commodore or Jolla.</p>
+    <p class="news"><a class="pill" href="changes.html" style="--led:#ff9a3c"><i></i><span id="latest" data-dots>Changelog 2.0.2</span></a></p>
+  </div>
+
+  <div class="device" role="group" aria-label="The front screen, to try: the two keys are the volume keys">
+    <div class="glass"><canvas id="screen" width="512" height="640" role="img" aria-label="The front screen: clock"></canvas></div>
+    <div class="keys">
+      <button type="button" class="key" data-way="1" aria-label="Volume up"><svg aria-hidden="true" viewBox="0 0 6 6"><rect x="2" y="0" width=".84" height=".84"/><rect x="3" y="0" width=".84" height=".84"/><rect x="2" y="1" width=".84" height=".84"/><rect x="3" y="1" width=".84" height=".84"/><rect x="0" y="2" width=".84" height=".84"/><rect x="1" y="2" width=".84" height=".84"/><rect x="2" y="2" width=".84" height=".84"/><rect x="3" y="2" width=".84" height=".84"/><rect x="4" y="2" width=".84" height=".84"/><rect x="5" y="2" width=".84" height=".84"/><rect x="0" y="3" width=".84" height=".84"/><rect x="1" y="3" width=".84" height=".84"/><rect x="2" y="3" width=".84" height=".84"/><rect x="3" y="3" width=".84" height=".84"/><rect x="4" y="3" width=".84" height=".84"/><rect x="5" y="3" width=".84" height=".84"/><rect x="2" y="4" width=".84" height=".84"/><rect x="3" y="4" width=".84" height=".84"/><rect x="2" y="5" width=".84" height=".84"/><rect x="3" y="5" width=".84" height=".84"/></svg></button>
+      <button type="button" class="key" data-way="-1" aria-label="Volume down"><svg aria-hidden="true" viewBox="0 0 6 6"><rect x="0" y="2" width=".84" height=".84"/><rect x="1" y="2" width=".84" height=".84"/><rect x="2" y="2" width=".84" height=".84"/><rect x="3" y="2" width=".84" height=".84"/><rect x="4" y="2" width=".84" height=".84"/><rect x="5" y="2" width=".84" height=".84"/><rect x="0" y="3" width=".84" height=".84"/><rect x="1" y="3" width=".84" height=".84"/><rect x="2" y="3" width=".84" height=".84"/><rect x="3" y="3" width=".84" height=".84"/><rect x="4" y="3" width=".84" height=".84"/><rect x="5" y="3" width=".84" height=".84"/></svg></button>
+    </div>
+    <p class="hint"><span id="hint" aria-live="polite">Try the two volume keys.</span> <button type="button" id="pause">Pause</button></p>
+  </div>
+</section>
+
+<hr class="wrap">
+
+<section class="lights wrap">
+  <div>
+    <h2 data-dots>Five lights</h2>
+    <p>Any mix of red, orange, yellow, green and blue: steady, blink, fade or chase, for 5 to 60 seconds or until you have read the message. One person can have their own: WhatsApp blinks green for Mia and red for Alex.</p>
+    <div class="lamp">
+      <div class="leds" role="group" aria-label="The five lights, press to switch on or off">
+        <button type="button" class="led" style="--c:#ff5040" aria-label="Red light" aria-pressed="false"></button>
+        <button type="button" class="led" style="--c:#ff9a3c" aria-label="Orange light" aria-pressed="false"></button>
+        <button type="button" class="led" style="--c:#f5c000" aria-label="Yellow light" aria-pressed="false"></button>
+        <button type="button" class="led" style="--c:#18c418" aria-label="Green light" aria-pressed="false"></button>
+        <button type="button" class="led" style="--c:#5ab9ff" aria-label="Blue light" aria-pressed="true"></button>
+      </div>
+      <div class="modes" role="group" aria-label="How they light">
+        <button type="button" data-mode="steady" aria-pressed="false">Steady</button>
+        <button type="button" data-mode="blink" aria-pressed="true">Blink</button>
+        <button type="button" data-mode="fade" aria-pressed="false">Fade</button>
+        <button type="button" data-mode="chase" aria-pressed="false">Chase</button>
+      </div>
+      <p class="says" id="says" aria-live="polite">WhatsApp: blue, blinking</p>
+    </div>
+    <p class="note">Press the lights to make your own mix, or try one of these.</p>
+    <div class="examples">
+      <div role="group" aria-label="WhatsApp and two people">
+        <button type="button" class="ex" data-on="4" data-mode="blink" aria-pressed="true"><span>WhatsApp</span></button>
+        <button type="button" class="ex person" data-on="3" data-mode="blink" aria-pressed="false"><span>Mia</span></button>
+        <button type="button" class="ex person" data-on="0" data-mode="blink" aria-pressed="false"><span>Alex</span></button>
+      </div>
+      <div role="group" aria-label="The phone">
+        <button type="button" class="ex" data-on="0" data-mode="fade" aria-pressed="false"><span>Charging</span></button>
+        <button type="button" class="ex" data-on="1" data-mode="blink" aria-pressed="false"><span>Battery low</span></button>
+        <button type="button" class="ex" data-on="01234" data-mode="chase" aria-pressed="false"><span>All five</span></button>
+      </div>
+    </div>
+  </div>
+  <div class="shots">
+    <img src="list.png" width="240" height="320" loading="lazy" alt="The app: WhatsApp with its colour, and Alex and Mia under it with their own">
+    <img src="edit.png" width="240" height="320" loading="lazy" alt="Settings for WhatsApp: five colours, mode, time, speed, brightness and Add a person">
+  </div>
+</section>
+
+<hr class="wrap">
+
+<section class="front wrap">
+  <div>
+    <h2 data-dots>Front screen</h2>
+    <p>With the phone closed it shows the clock, messages, calls, music, weather, alarms and charging. It shows who wrote, never the text. It comes with the helper and is off until you turn it on.</p>
+    <table>
+      <thead><tr><th scope="col"><span class="sr">Page</span></th><th scope="col">Volume up</th><th scope="col">Volume down</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Clock, weather</th><td>next page</td><td>page back</td></tr>
+        <tr><th scope="row">Message, missed call</th><td>next page</td><td>asks CLEAR?</td></tr>
+        <tr><th scope="row">Music</th><td>next song</td><td>song back</td></tr>
+        <tr><th scope="row">Alarm</th><td>snooze</td><td>snooze</td></tr>
+      </tbody>
+    </table>
+    <p class="note">On music, hold a key to change the page.</p>
+  </div>
+  <div class="tiles">
+    <canvas data-page="clock" role="img" aria-label="Clock page"></canvas>
+    <canvas data-page="message" role="img" aria-label="A WhatsApp message from Mia, three new"></canvas>
+    <canvas data-page="weather" role="img" aria-label="Weather: Zagreb, 8 degrees, rain"></canvas>
+    <canvas data-page="music" role="img" aria-label="Music: the song and who plays it"></canvas>
+    <canvas data-page="call" role="img" aria-label="A WhatsApp call from Mia"></canvas>
+    <canvas data-page="missed" role="img" aria-label="A missed call from Alex"></canvas>
+    <canvas data-page="alarm" role="img" aria-label="An alarm at seven"></canvas>
+    <canvas data-page="charge" role="img" aria-label="Charging, 79 percent"></canvas>
+    <canvas data-page="ask" role="img" aria-label="The question: clear this message?"></canvas>
+  </div>
+</section>
+
+<hr class="wrap">
+
+<section class="more wrap">
+  <div>
+    <h2 data-dots>Battery and tweaks</h2>
+    <p>Battery shows what the phone draws, how warm it is and, with the helper, what kept it awake. Tweaks can turn IPv6 off on Wi-Fi, bring back the phone's blue light or send sound to Bluetooth.</p>
+  </div>
+  <div class="shots">
+    <img src="menu.png" width="240" height="320" loading="lazy" alt="The menu: Notifications, Front screen, Battery, Tweaks, Helper and Updates">
+    <img src="battery.png" width="240" height="320" loading="lazy" alt="Battery: 30 percent, charging with 1.7 watts, 34 degrees">
+    <img src="tweaks.png" width="240" height="320" loading="lazy" alt="Tweaks: IPv6 on Wi-Fi, Blue light and Sound out">
+  </div>
+</section>
+
+<hr class="wrap">
+
+<section class="get wrap" id="get">
+  <h2 data-dots>Get it</h2>
+  <p class="intro-line">Everyone installs the app. The helper is an extra you can add to it, not a second choice instead of it.</p>
+  <ol class="files">
+    <li>
+      <p class="no" aria-hidden="true" data-dots>1</p>
+      <p class="who" style="--led:#18c418"><i></i>Everyone</p>
+      <h3>Install the app</h3>
+      <p>Download <code>lights.apk</code>, open it on the phone and allow notification access. No root. This gives you the light colours for your apps.</p>
+      <p class="how">If the phone refuses to install it, allow <strong>Untrusted software</strong> in Settings.</p>
+      <a class="pill" href="https://github.com/hozemigel/callback-lights/releases/latest/download/lights.apk" style="--led:#18c418"><i></i><span data-dots>Get the app</span></a>
+    </li>
+    <li>
+      <p class="no" aria-hidden="true" data-dots>2</p>
+      <p class="who" style="--led:#ff9a3c"><i></i>Only if you want more</p>
+      <h3>Add the helper</h3>
+      <p>For calls, SMS, charging, battery and the front screen. It runs with root rights, so <a href="https://github.com/hozemigel/callback-lights#part-2-the-helper-optional">read the notes</a> first.</p>
+      <p class="how">Easiest from the app: <strong>Helper</strong>, <strong>Download</strong>, then open the file in <strong>Files</strong>, <strong>Downloads</strong>.</p>
+      <a class="pill" href="https://github.com/hozemigel/callback-lights/releases/latest/download/lights-helper.rpm" style="--led:#ff9a3c"><i></i><span data-dots>Get the helper</span></a>
+    </li>
+  </ol>
+  <p class="note">Updating later: with the helper, the new <code>lights-helper.rpm</code> updates both. Without it, install the new <code>lights.apk</code>.</p>
+  <p class="note">Tested on one phone, with Sailfish OS 5.3.0.27. The front screen needs a recent system.</p>
+</section>
+</main>
+
+<hr class="wrap">
+
+<footer class="wrap">
+  <p><a href="https://github.com/hozemigel/callback-lights">Source</a> <a href="changes.html">Changelog</a> <a href="https://github.com/hozemigel/callback-lights/releases">Releases</a> <a href="https://github.com/hozemigel/callback-lights/issues">Report a problem</a> <a href="https://buymeacoffee.com/hozemigel">Buy me a coffee</a></p>
+  <p>MIT licence. Not made or endorsed by Commodore or Jolla. Font: <a href="SourceSans3-OFL.txt">Source Sans 3</a>.</p>
+</footer>
+</body>
+</html>

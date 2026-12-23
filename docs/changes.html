@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<!-- Made from CHANGELOG.md by dev/site.js: change it there -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Changelog · Lights for the Callback 8020</title>
+<meta name="description" content="What changed in every version of Lights for the Commodore Callback 8020.">
+<meta name="theme-color" content="#0e1011">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="SourceSans3-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="site.css">
+<script defer src="draw.js"></script>
+<script defer src="site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+
+<header class="top wrap">
+  <a class="brand" href="index.html"><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span data-dots>Lights</span></a>
+  <nav class="pills" aria-label="Main">
+    <a class="pill" href="index.html#get" style="--led:#18c418"><i></i><span data-dots>Download</span></a>
+    <a class="pill" href="https://github.com/hozemigel/callback-lights" style="--led:#5ab9ff"><i></i><span data-dots>GitHub</span></a>
+    <a class="pill coffee" href="https://buymeacoffee.com/hozemigel" style="--led:#ffdd00"><i></i><span data-dots>Buy me a coffee</span></a>
+  </nav>
+</header>
+
+<main id="main">
+  <div class="log wrap">
+    <h1 data-dots>Changelog</h1>
+    <p>To update with the helper, install the new <code>lights-helper.rpm</code>: since 1.9.4 it carries the app too. Without the helper, install the new <code>lights.apk</code>. Your settings stay.</p>
+  </div>
+<hr class="wrap">
+  <article class="entry wrap" id="v2.0.2">
+    <div>
+      <h2 data-dots>2.0.2</h2>
+      <p class="when"><time datetime="2026-12-23">23 December 2026</time> &middot; latest</p>
+      <p class="when"><a href="https://github.com/hozemigel/callback-lights/releases/tag/v2.0.2">Files on GitHub</a></p>
+    </div>
+    <div>
+      <h3>The front screen no longer freezes</h3>
+      <h4 style="--led:#f5c000"><i></i>Fixed</h4>
+      <ul>
+        <li><strong>The front screen could freeze.</strong> With the phone closed and off the charger, the phone fell asleep a second after the screen lit up: the picture stood still, the dots under CLEAR? stopped, and the screen could stay lit. Now it runs to the end and goes dark by itself.</li>
+        <li>The phone's own "Call recorded" and "Could not save recording" no longer take up the front screen. They stay in the phone's notifications.</li>
+      </ul>
+      <h4 style="--led:#18c418"><i></i>New</h4>
+      <ul>
+        <li>On a Sailfish OS too old for the front screen, Lights says <strong>Update Sailfish OS first</strong> instead of quietly turning it off again.</li>
+      </ul>
+    </div>
+  </article>
+<hr class="wrap">
+  <article class="entry wrap" id="v2.0.1">
+    <div>
+      <h2 data-dots>2.0.1</h2>
+      <p class="when"><time datetime="2026-12-22">22 December 2026</time></p>
+      <p class="when"><a href="https://github.com/hozemigel/callback-lights/releases/tag/v2.0.1">Files on GitHub</a></p>
+    </div>
+    <div>
+      <h3>Sees the helper right away</h3>
+      <h4 style="--led:#f5c000"><i></i>Fixed</h4>
+      <ul>
+        <li>Lights said the helper was <strong>Not installed</strong>, although it was, until Lights had notification access.</li>
+      </ul>
+      <h4 style="--led:#5ab9ff"><i></i>Changed</h4>
+      <ul>
+        <li>Clearer steps after <strong>Download</strong>: the white browser page stays empty, which is normal. The file is in <strong>Files</strong>, <strong>Downloads</strong>.</li>
+      </ul>
+    </div>
+  </article>
+<hr class="wrap">
+  <article class="entry wrap" id="v2.0">
+    <div>
+      <h2 data-dots>2.0</h2>
+      <p class="when"><time datetime="2026-12-22">22 December 2026</time></p>
+      <p class="when"><a href="https://github.com/hozemigel/callback-lights/releases/tag/v2.0">Files on GitHub</a></p>
+    </div>
+    <div>
+      <h3>A front screen in retro dots</h3>
+      <h4 style="--led:#18c418"><i></i>New</h4>
+      <ul>
+        <li><strong>Front screen</strong> (needs the helper): the outer screen of the closed phone in retro dots, with clock, messages, missed calls, calls, music, weather, alarm and charging. It is off until you turn it on in Lights, and turning it off brings back the phone's own screen.</li>
+        <li><strong>Volume keys</strong> work on it: next and previous page, next and previous song, snooze the alarm. On a message volume down asks <strong>CLEAR?</strong>, and once more clears it.</li>
+        <li><strong>You choose</strong> all apps or only yours, names shown or hidden, whether a new message lights the closed phone, and a city for the weather. The text of a message never shows.</li>
+        <li>In quiet hours and with Do not disturb a new message does not light it. Calls and alarms still do.</li>
+        <li><strong>Help</strong> on that page shows every page and what the keys do.</li>
+        <li>If the home screen ever has trouble with it, the phone's own screen comes back by itself.</li>
+      </ul>
+      <h4 style="--led:#5ab9ff"><i></i>Changed</h4>
+      <ul>
+        <li><strong>Tweaks</strong>, <strong>Sound out</strong> says so when Bluetooth is chosen but no Bluetooth device is ready for sound.</li>
+        <li><strong>Helper</strong> shows <strong>Update</strong> only when the helper is older than the app.</li>
+      </ul>
+    </div>
+  </article>
+<hr class="wrap">
+  <article class="entry wrap" id="v1.9.8">
+    <div>
+      <h2 data-dots>1.9.8</h2>
+      <p class="when"><time datetime="2026-12-21">21 December 2026</time></p>
+      <p class="when"><a href="https://github.com/hozemigel/callback-lights/releases/tag/v1.9.8">Files on GitHub</a></p>
+    </div>
+    <div>
+      <h3>Battery numbers that add up</h3>
+      <h4 style="--led:#f5c000"><i></i>Fixed</h4>
+      <ul>
+        <li><strong>Battery used</strong> could show something like -97 %. It now counts from when you unplugged.</li>
+        <li><strong>Wake-ups</strong> counts real wake-ups from sleep, not every wake-up signal.</li>
+      </ul>
+      <h4 style="--led:#5ab9ff"><i></i>Changed</h4>
+      <ul>
+        <li><strong>Full battery lasts</strong> says <strong>Not known yet</strong> until there is enough to tell: an hour, and 2 % used.</li>
+      </ul>
+    </div>
+  </article>
+<hr class="wrap">
+  <article class="entry wrap" id="v1.9.7">
+    <div>
+      <h2 data-dots>1.9.7</h2>
+      <p class="when"><time datetime="2026-12-21">21 December 2026</time></p>
+      <p class="when"><a href="https://github.com/hozemigel/callback-lights/releases/tag/v1.9.7">Files on GitHub</a></p>
+    </div>
+    <div>
+      <h3>A clearer Battery table</h3>
+      <h4 style="--led:#5ab9ff"><i></i>Changed</h4>
+      <ul>
+        <li>What the phone did since you unplugged it is now a simple table: time, battery used, how long a full battery lasts, how much it sleeps, how often it wakes up and what wakes it most.</li>
+      </ul>
+    </div>
+  </article>
+<hr class="wrap">
+  <article class="entry wrap" id="v1.9.6">
+    <div>
+      <h2 data-dots>1.9.6</h2>
+      <p class="when"><time datetime="2026-12-21">21 December 2026</time></p>
+      <p class="when"><a href="https://github.com/hozemigel/callback-lights/releases/tag/v1.9.6">Files on GitHub</a></p>
+    </div>
+    <div>
+      <h3>Sound out and the blue light</h3>
+      <h4 style="--led:#18c418"><i></i>New</h4>
+      <ul>
+        <li><strong>Tweaks</strong>, <strong>Sound out</strong> (needs the helper): Auto, Speaker or Bluetooth, for when sound gets stuck. Tested with Bluetooth headphones, not yet with a car radio or during calls.</li>
+        <li><strong>Tweaks</strong>, <strong>Blue light</strong>: the phone's own blue light for chats, which the helper turns off, can be turned back on.</li>
+      </ul>
+      <h4 style="--led:#5ab9ff"><i></i>Changed</h4>
+      <ul>
+        <li>A small turning circle shows while a setting is being applied. The version now sits next to Updates on the menu.</li>
+      </ul>
+    </div>
+  </article>
+<hr class="wrap">
+  <article class="entry wrap" id="v1.9.5">
+    <div>
+      <h2 data-dots>1.9.5</h2>
+      <p class="when"><time datetime="2026-12-21">21 December 2026</time></p>
+      <p class="when"><a href="https://github.com/hozemigel/callback-lights/releases/tag/v1.9.5">Files on GitHub</a></p>
+    </div>
+    <div>
+      <h3>Check now shows that it works</h3>
+      <h4 style="--led:#5ab9ff"><i></i>Changed</h4>
+      <ul>
+        <li><strong>Updates</strong>, <strong>Check now</strong> shows a turning circle for a moment, then the answer.</li>
+      </ul>
+    </div>
+  </article>
+<hr class="wrap">
+  <article class="entry wrap" id="v1.9.4">
+    <div>
+      <h2 data-dots>1.9.4</h2>
+      <p class="when"><time datetime="2026-12-21">21 December 2026</time></p>
+      <p class="when"><a href="https://github.com/hozemigel/callback-lights/releases/tag/v1.9.4">Files on GitHub</a></p>
+    </div>
+    <div>
+      <h3>One file updates both</h3>
+      <h4 style="--led:#5ab9ff"><i></i>Changed</h4>
+      <ul>
+        <li><code>lights-helper.rpm</code> now carries the app of the same version: install it and both are updated.</li>
+        <li><strong>Updates</strong> offers that one file. <strong>Separate files</strong> opens GitHub.</li>
+      </ul>
+    </div>
+  </article>
+<hr class="wrap">
+  <article class="entry wrap" id="v1.9.3">
+    <div>
+      <h2 data-dots>1.9.3</h2>
+      <p class="when"><time datetime="2026-12-21">21 December 2026</time></p>
+      <p class="when"><a href="https://github.com/hozemigel/callback-lights/releases/tag/v1.9.3">Files on GitHub</a></p>
+    </div>
+    <div>
+      <h3>Updates</h3>
+      <h4 style="--led:#18c418"><i></i>New</h4>
+      <ul>
+        <li><strong>Updates</strong> in the menu, off at first, so Lights stays offline. Turned on, it asks GitHub at most once a day which version is the newest and offers the download. Nothing about you or your phone is sent. Lights has the internet permission for this.</li>
+        <li>The <strong>Helper</strong> page shows the helper's version.</li>
+      </ul>
+    </div>
+  </article>
+<hr class="wrap">
+  <article class="entry wrap" id="v1.9.2">
+    <div>
+      <h2 data-dots>1.9.2</h2>
+      <p class="when"><time datetime="2026-12-21">21 December 2026</time></p>
+      <p class="when"><a href="https://github.com/hozemigel/callback-lights/releases/tag/v1.9.2">Files on GitHub</a></p>
+    </div>
+    <div>
+      <h3>Battery and Tweaks</h3>
+      <h4 style="--led:#18c418"><i></i>New</h4>
+      <ul>
+        <li><strong>Battery</strong> shows the level, what the phone uses right now, the charging power in watts and the temperature, in red from 45 °C. With the helper it also shows what happened since you unplugged.</li>
+        <li><strong>Tweaks</strong>, a new page for extra settings. <strong>IPv6 on Wi-Fi</strong> moved there.</li>
+        <li>The menu shows the version.</li>
+      </ul>
+    </div>
+  </article>
+<hr class="wrap">
+  <article class="entry wrap" id="v1.9.1">
+    <div>
+      <h2 data-dots>1.9.1</h2>
+      <p class="when"><time datetime="2026-12-21">21 December 2026</time></p>
+      <p class="when"><a href="https://github.com/hozemigel/callback-lights/releases/tag/v1.9.1">Files on GitHub</a></p>
+    </div>
+    <div>
+      <h3>Important fix for the 1.9 helper</h3>
+      <h4 style="--led:#f5c000"><i></i>Fixed</h4>
+      <ul>
+        <li>The helper of 1.9 could stop the phone from starting: it stayed on the boot logo. If you installed that one, install a newer one before you restart the phone.</li>
+      </ul>
+    </div>
+  </article>
+<hr class="wrap">
+  <article class="entry wrap" id="v1.9">
+    <div>
+      <h2 data-dots>1.9</h2>
+      <p class="when"><time datetime="2026-12-21">21 December 2026</time></p>
+      <p class="when"><a href="https://github.com/hozemigel/callback-lights/releases/tag/v1.9">Files on GitHub</a></p>
+    </div>
+    <div>
+      <h3>Battery setting, withdrawn</h3>
+      <p><strong>Do not use this helper:</strong> it could stop the phone from starting. 1.9.1 fixed it.</p>
+      <h4 style="--led:#18c418"><i></i>New</h4>
+      <ul>
+        <li>Lights starts with three rows: <strong>Notifications</strong>, <strong>Battery</strong> and <strong>Helper</strong>.</li>
+        <li><strong>Battery</strong>: turn IPv6 off on Wi-Fi (needs the helper). Some home routers wake the phone every few seconds over IPv6. In <a href="https://github.com/hozemigel/callback-lights/blob/main/docs/battery.md">the battery test</a> standby went from about 3.5 to about 5 days with it off.</li>
+      </ul>
+      <h4 style="--led:#f5c000"><i></i>Fixed</h4>
+      <ul>
+        <li>The first arrow key press works as soon as the app opens.</li>
+      </ul>
+    </div>
+  </article>
+<hr class="wrap">
+  <article class="entry wrap" id="v1.8.1">
+    <div>
+      <h2 data-dots>1.8.1</h2>
+      <p class="when"><time datetime="2026-12-20">20 December 2026</time></p>
+      <p class="when"><a href="https://github.com/hozemigel/callback-lights/releases/tag/v1.8.1">Files on GitHub</a></p>
+    </div>
+    <div>
+      <h3>Same app, same build every time</h3>
+      <h4 style="--led:#5ab9ff"><i></i>Changed</h4>
+      <ul>
+        <li>The same app as 1.8. The build now gives exactly the same APK every time.</li>
+      </ul>
+    </div>
+  </article>
+<hr class="wrap">
+  <article class="entry wrap" id="v1.8">
+    <div>
+      <h2 data-dots>1.8</h2>
+      <p class="when"><time datetime="2026-12-20">20 December 2026</time></p>
+      <p class="when"><a href="https://github.com/hozemigel/callback-lights/releases/tag/v1.8">Files on GitHub</a></p>
+    </div>
+    <div>
+      <h3>Install the helper from the app</h3>
+      <h4 style="--led:#18c418"><i></i>New</h4>
+      <ul>
+        <li>The first row, <strong>Calls, SMS, charging</strong>, opens a page with a <strong>Download</strong> button, and Lights says when the helper is installed.</li>
+      </ul>
+    </div>
+  </article>
+<hr class="wrap">
+  <article class="entry wrap" id="v1.7">
+    <div>
+      <h2 data-dots>1.7</h2>
+      <p class="when"><time datetime="2026-12-19">19 December 2026</time></p>
+      <p class="when"><a href="https://github.com/hozemigel/callback-lights/releases/tag/v1.7">Files on GitHub</a></p>
+    </div>
+    <div>
+      <h3>People can have their own lights</h3>
+      <h4 style="--led:#18c418"><i></i>New</h4>
+      <ul>
+        <li>WhatsApp can blink green for Mia and red for Alex: open an app, choose <strong>Add a person</strong> and pick them from your contacts.</li>
+        <li>The helper installs by tapping the file, with no Terminal and no password.</li>
+        <li>The helper turns off the phone's own blue light for chats, so it does not mix with your colours.</li>
+      </ul>
+    </div>
+  </article>
+<hr class="wrap">
+  <article class="entry wrap" id="v1.6">
+    <div>
+      <h2 data-dots>1.6</h2>
+      <p class="when"><time datetime="2026-12-19">19 December 2026</time></p>
+      <p class="when"><a href="https://github.com/hozemigel/callback-lights/releases/tag/v1.6">Files on GitHub</a></p>
+    </div>
+    <div>
+      <h3>First public release</h3>
+      <h4 style="--led:#18c418"><i></i>New</h4>
+      <ul>
+        <li>Your own light colours for app notifications. No root.</li>
+        <li>An optional helper for calls, missed calls, SMS, charging and battery. It needed developer mode and root.</li>
+      </ul>
+    </div>
+  </article>
+</main>
+
+<hr class="wrap">
+
+<footer class="wrap">
+  <p><a href="https://github.com/hozemigel/callback-lights">Source</a> <a href="changes.html">Changelog</a> <a href="https://github.com/hozemigel/callback-lights/releases">Releases</a> <a href="https://github.com/hozemigel/callback-lights/issues">Report a problem</a> <a href="https://buymeacoffee.com/hozemigel">Buy me a coffee</a></p>
+  <p>MIT licence. Not made or endorsed by Commodore or Jolla. Font: <a href="SourceSans3-OFL.txt">Source Sans 3</a>.</p>
+</footer>
+</body>
+</html>

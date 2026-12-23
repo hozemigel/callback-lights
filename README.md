@@ -1,5 +1,7 @@
 # Lights for the Callback 8020
 
+Website, with a front screen to try and the changelog: https://hozemigel.github.io/callback-lights/
+
 Choose what the five lights on your Commodore Callback 8020 do: which colours, how they move and for how long, separately for every app and, if you like, for single people. And, if you like, give the front screen a new look in retro dots.
 
 <img src="docs/list.png" width="240" alt="The list: WhatsApp with its colour, and Alex and Mia under it with their own"> <img src="docs/edit.png" width="240" alt="Settings for WhatsApp: five colours, on or off, mode, time, speed, brightness and Add a person">
@@ -226,6 +228,16 @@ The result is `out/lights.apk`, signed with a throwaway test key unless you set 
 `PHONE=<ip> dev/install.sh` installs the app and the helper over SSH. It needs root login by key.
 
 The lights are driven by writing `0x<light> 0x<brightness>` to `/sys/class/leds/aw91xxx_led/dim`, with light 0 red to 4 blue.
+
+The website is `docs/`. After a change to the changelog, the front screen's drawing code or the font: `node dev/site.js`.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
+
+## Support
+
+Lights is free. If you like it, you can [buy me a coffee](https://buymeacoffee.com/hozemigel).
 
 ## Licence
 

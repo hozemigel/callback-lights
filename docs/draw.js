@@ -1,0 +1,536 @@
+// Made from helper/front/Draw.js by dev/site.js: change it there
+var D = (function () {
+// Shared drawing for the front screen. Everything sits on whole pixels of the 128 x 160 panel.
+
+var WHITE = "#ffffff", GREY = "#a8a8a8", LOW = "#ff5040", WARM = "#ffd8a0", BLUE = "#5ab9ff", CORAL = "#ff7a5c", YELLOW = "#f5c000", GREEN = "#18c418"
+var DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+
+function two(n) { return (n < 10 ? "0" : "") + n }
+function plain(number) { return number.replace(/[\s()\/-]/g, "") }
+// A number in place of a name: on two lines, the last seven digits below
+function twoLines(number) { var n = plain(number); return n.length > 9 ? n.slice(0, -7) + " " + n.slice(-7) : n }
+// The phone's own setting: 24 hours, or 12, then without AM and PM, there is no room for them
+var twelve = false
+function setTwelve(on) { twelve = on }
+function hour(h) { return twelve ? String(h % 12 || 12) : two(h) }
+function clock(d) { return hour(d.getHours()) + ":" + two(d.getMinutes()) }
+
+// ---------- dot board: 30 x 40 cells, a 3 px dot every 4 px ----------
+var BIG = {
+    "0": [".####.","######","##..##","##..##","##..##","##..##","##..##","##..##","##..##","##..##","######",".####."],
+    "1": ["..##..",".###..","####..","..##..","..##..","..##..","..##..","..##..","..##..","..##..","######","######"],
+    "2": [".####.","######","##..##","....##","....##","...###","..###.",".###..","###...","##....","######","######"],
+    "3": [".####.","######","##..##","....##","....##","..###.","..###.","....##","....##","##..##","######",".####."],
+    "4": ["....##","...###","..####",".##.##","##..##","##..##","######","######","....##","....##","....##","....##"],
+    "5": ["######","######","##....","##....","#####.","######","....##","....##","....##","##..##","######",".####."],
+    "6": [".####.","######","##..##","##....","##....","#####.","######","##..##","##..##","##..##","######",".####."],
+    "7": ["######","######","....##","....##","...##.","...##.","..##..","..##..","..##..",".##...",".##...",".##..."],
+    "8": [".####.","######","##..##","##..##","##..##",".####.",".####.","##..##","##..##","##..##","######",".####."],
+    "9": [".####.","######","##..##","##..##","##..##","######",".#####","....##","....##","##..##","######",".####."],
+    "l": ["##","##","##","##","##","##","##","##","##","##","##","##"],
+    "o": [".##.","####","#..#","#..#","#..#","#..#","#..#","#..#","#..#","#..#","####",".##."]
+}
+var SMALL = {
+    "0": [".##.","#..#","#..#","#..#",".##."],
+    "1": [".#.","##.",".#.",".#.","###"],
+    "2": ["###.","...#",".##.","#...","####"],
+    "3": ["###.","...#",".##.","...#","###."],
+    "4": ["#..#","#..#","####","...#","...#"],
+    "5": ["####","#...","###.","...#","###."],
+    "6": [".##.","#...","###.","#..#",".##."],
+    "7": ["####","...#","..#.",".#..",".#.."],
+    "8": [".##.","#..#",".##.","#..#",".##."],
+    "9": [".##.","#..#",".###","...#",".##."],
+    "A": [".##.","#..#","####","#..#","#..#"],
+    "D": ["###.","#..#","#..#","#..#","###."],
+    "E": ["####","#...","###.","#...","####"],
+    "F": ["####","#...","###.","#...","#..."],
+    "H": ["#..#","#..#","####","#..#","#..#"],
+    "I": ["###",".#.",".#.",".#.","###"],
+    "L": ["#...","#...","#...","#...","####"],
+    "M": ["#...#","##.##","#.#.#","#...#","#...#"],
+    "N": ["#..#","##.#","#.##","#..#","#..#"],
+    "O": [".##.","#..#","#..#","#..#",".##."],
+    "R": ["###.","#..#","###.","#.#.","#..#"],
+    "S": [".###","#...",".##.","...#","###."],
+    "T": ["#####","..#..","..#..","..#..","..#.."],
+    "U": ["#..#","#..#","#..#","#..#",".##."],
+    "W": ["#...#","#...#","#.#.#","##.##","#...#"],
+    ":": [".","#",".","#","."],
+    "%": ["##..#","##.#.","..#..",".#.##","#..##"],
+    " ": [".."]
+}
+// Lightning bolt, 14 x 26 dots
+var BOLT = [
+    ".....########.",
+    ".....#######..",
+    "....########..",
+    "....########..",
+    "....#######...",
+    "...########...",
+    "...#######....",
+    "...#######....",
+    "..########....",
+    "..#######.....",
+    "..############",
+    ".############.",
+    ".###########..",
+    "############..",
+    "###########...",
+    "......####....",
+    "......####....",
+    ".....####.....",
+    ".....###......",
+    ".....###......",
+    ".....##.......",
+    "....##........",
+    "....##........",
+    "....#.........",
+    "..............",
+    ".............."
+]
+
+function dot(ctx, c, r) { ctx.fillRect(4 + c * 4, 1 + r * 4, 3, 3) }
+
+function board(ctx) {
+    ctx.fillStyle = "#000000"
+    ctx.fillRect(0, 0, 128, 160)
+    ctx.fillStyle = "#1b1b1b"
+    for (var r = 1; r < 39; r++)
+        for (var c = 0; c < 30; c++)
+            dot(ctx, c, r)
+}
+
+function wide(set, s) {
+    var w = -1
+    for (var i = 0; i < s.length; i++)
+        w += set[s.charAt(i)][0].length + 1
+    return w
+}
+
+function dots(ctx, set, s, c, r, color) {
+    ctx.fillStyle = color
+    for (var i = 0; i < s.length; i++) {
+        var g = set[s.charAt(i)]
+        for (var j = 0; j < g.length; j++)
+            for (var k = 0; k < g[j].length; k++)
+                if (g[j].charAt(k) === "#")
+                    dot(ctx, c + k, r + j)
+        c += g[0].length + 1
+    }
+}
+
+function dotsMid(ctx, set, s, r, color, mid) { dots(ctx, set, s, Math.round((mid || 15) - wide(set, s) / 2), r, color) }
+
+// The time across the board; one digit for the hour stands in the middle too
+function bigClock(ctx, h, m, colon, color) {
+    var v = hour(h) + two(m), at = [0, 7, 17, 24], rows = [17, 18, 21, 22], x = v.length < 4 ? -3 : 0
+    if (x) v = " " + v
+    for (var i = x ? 1 : 0; i < 4; i++) dots(ctx, BIG, v.charAt(i), at[i] + x, 14, color)
+    if (!colon) return
+    ctx.fillStyle = color
+    for (var r = 0; r < 4; r++) { dot(ctx, 14 + x, rows[r]); dot(ctx, 15 + x, rows[r]) }
+}
+
+// White mixed into a colour, k from 0 to 1
+function glow(rgb, k) {
+    return Qt.rgba((rgb[0] + (255 - rgb[0]) * k) / 255, (rgb[1] + (255 - rgb[1]) * k) / 255, (rgb[2] + (255 - rgb[2]) * k) / 255, 1)
+}
+
+// ---------- words and pictures of dots ----------
+var MORE = {
+    "B": ["###.","#..#","###.","#..#","###."],
+    "C": [".###","#...","#...","#...",".###"],
+    "G": [".###","#...","#.##","#..#",".###"],
+    "J": ["..##","...#","...#","#..#",".##."],
+    "K": ["#..#","#.#.","##..","#.#.","#..#"],
+    "P": ["###.","#..#","###.","#...","#..."],
+    "Q": [".##.","#..#","#..#","#.#.",".#.#"],
+    "V": ["#...#","#...#","#...#",".#.#.","..#.."],
+    "X": ["#...#",".#.#.","..#..",".#.#.","#...#"],
+    "Y": ["#...#",".#.#.","..#..","..#..","..#.."],
+    "Z": ["#####","...#.","..#..",".#...","#####"],
+    "\u0110": [".###.",".#..#","###.#",".#..#",".###."],
+    "+": ["...",".#.","###",".#.","..."],
+    "-": ["...","...","###","...","..."],
+    ".": [".",".",".",".","#"],
+    "'": ["#","#",".",".","."],
+    "?": ["###.","...#",".##.","....",".#.."],
+    "!": ["#","#","#",".","#"],
+    "\u2665": [".#.#.","#####","#####",".###.","..#.."],
+    "&": [".#..","#.#.",".#..","#.##",".###"],
+    "/": ["..#","..#",".#.","#..","#.."],
+    "(": [".#","#.","#.","#.",".#"],
+    ")": ["#.",".#",".#",".#","#."],
+    ",": [".",".",".","#","#"],
+    "\u00b0": [".#.","#.#",".#.","...","..."],
+    "\u2191": ["..#..",".###.","#####",".....","....."],
+    "\u2193": [".....",".....","#####",".###.","..#.."]
+}
+for (var m in MORE) SMALL[m] = MORE[m]
+// In names: the clock's narrow N reads as an H there
+var WIDE_N = ["#...#","##..#","#.#.#","#..##","#...#"]
+// Letters with a mark, two rows of dots above
+var MARKS = { "\u010c": "Cv", "\u0106": "C'", "\u0160": "Sv", "\u017d": "Zv" }
+
+// The lit cells of a word, [column, row], row 0 = top of the letters
+function word(text) {
+    var up = text.toUpperCase(), cells = [], c = 0
+    for (var i = 0; i < up.length; i++) {
+        var ch = up.charAt(i), mark = MARKS[ch], g = ch === "N" ? WIDE_N : SMALL[mark ? mark.charAt(0) : ch]
+        if (!g) continue
+        for (var j = 0; j < g.length; j++)
+            for (var k = 0; k < g[j].length; k++)
+                if (g[j].charAt(k) === "#") cells.push([c + k, j, ch === "\u2665"])
+        if (mark) {
+            var over = mark.charAt(1) === "v" ? [[0, -3], [3, -3], [1, -2], [2, -2]] : [[2, -3], [1, -2]]
+            for (var o = 0; o < over.length; o++) cells.push([c + over[o][0], over[o][1]])
+        }
+        c += g[0].length + 1
+    }
+    return { cells: cells, width: Math.max(0, c - 1) }
+}
+
+function picture(ctx, rows, c, r, color) {
+    ctx.fillStyle = color
+    for (var j = 0; j < rows.length; j++)
+        for (var k = 0; k < rows[j].length; k++)
+            if (rows[j].charAt(k) === "#") dot(ctx, c + k, r + j)
+}
+var HANDSET = ["..##........",".####.......","#####.......","#####.......",".###........",".###........",
+               "..###.......","...###..##..","....#######.",".....#######","......#####.",".......###.."]
+var CROSS = [".......#...#","........#.#.",".........#..","........#.#.",".......#...#"]
+var WAVES = ["......###...",".........#..","..........#.","......##...#","........#..#","........#..#"]
+var BUBBLE = [".############.","##############","##############","##..##..##..##","##..##..##..##","##############","##############",".############.","...####.......","...###........","...##.........","...#.........."]
+var CELL = ["##################..","##################..","##..............##..","##..............####","##..............####",
+            "##..............####","##..............####","##..............##..","##################..","##################.."]
+
+// ---------- alarm ----------
+var AMBER = "#ff9a3c"
+var ALARM = [".##.......##.","###..###..###","##.##...##.##","..#...#...#..",".#....#....#.",".#....#....#.",".#....###..#.",".#.........#.","..#.......#..","...##...##...","..#..###..#.."]
+var RINGS = ["..#...............#..",".#.................#.","#...................#","#...................#","#...................#",".#.................#.","..#...............#.."]
+// Clock on top, when it goes off in the middle, the day (or ALARM while it rings) below
+function alarm(ctx, h, m, below, rings) {
+    board(ctx)
+    if (rings) picture(ctx, RINGS, 4, 3, WHITE)
+    picture(ctx, ALARM, 8, 1, AMBER)
+    bigClock(ctx, h, m, true, AMBER)
+    if (below === "SNOOZE") picture(ctx, SNOOZE, 0, 30, WHITE)
+    else dotsMid(ctx, SMALL, below, 30, WHITE)
+}
+// The whole width: a wide N, a narrow Z
+var SNOOZE = [".###.#...#..##...##..####.####","#....##..#.#..#.#..#...#..#...",".##..#.#.#.#..#.#..#..#...###.","...#.#..##.#..#.#..#.#....#...","###..#...#..##...##..####.####"]
+
+// ---------- music ----------
+// Song names are long: here the letters are made of 2 px dots, half the size, about 12 to a line.
+var PLAY = ["##...","####.","#####","####.","##..."]
+var NEXT = ["#..#..","##.##.","######","##.##.","#..#.."]
+// Letters the dots do not have become the nearest that they have; what is left out has none
+var NEAR = {
+    "A": "ÀÁÂÃÄÅĀĂĄǍǞǠǺȀȂȦḀẠẢẤẦẨẪẬẮẰẲẴẶ",
+    "B": "ḂḄḆ",
+    "C": "ÇĈĊḈ",
+    "D": "ĎḊḌḎḐḒ",
+    "E": "ÈÉÊËĒĔĖĘĚȄȆȨḔḖḘḚḜẸẺẼẾỀỂỄỆ",
+    "F": "Ḟ",
+    "G": "ĜĞĠĢǦǴḠ",
+    "H": "ĤȞḢḤḦḨḪĦ",
+    "I": "ÌÍÎÏĨĪĬĮİǏȈȊḬḮỈỊ",
+    "J": "Ĵ",
+    "K": "ĶǨḰḲḴ",
+    "L": "ĹĻĽḶḸḺḼŁ",
+    "M": "ḾṀṂ",
+    "N": "ÑŃŅŇǸṄṆṈṊ",
+    "O": "ÒÓÔÕÖŌŎŐƠǑǪǬȌȎȪȬȮȰṌṎṐṒỌỎỐỒỔỖỘỚỜỞỠỢØ",
+    "P": "ṔṖ",
+    "R": "ŔŖŘȐȒṘṚṜṞ",
+    "S": "ŚŜŞȘṠṢṤṦṨ",
+    "T": "ŢŤȚṪṬṮṰŦ",
+    "U": "ÙÚÛÜŨŪŬŮŰŲƯǓǕǗǙǛȔȖṲṴṶṸṺỤỦỨỪỬỮỰ",
+    "V": "ṼṾ",
+    "W": "ŴẀẂẄẆẈ",
+    "X": "ẊẌ",
+    "Y": "ÝŶŸȲẎỲỴỶỸ",
+    "Z": "ŹŻẐẒẔ"
+}
+var LETTERS = {
+    "А": "A", "Б": "B", "В": "V", "Г": "G", "Д": "D", "Ђ": "Đ", "Е": "E", "Ж": "Ž", "З": "Z", "И": "I", "Ј": "J", "К": "K", "Л": "L", "Љ": "LJ", "М": "M", "Н": "N", "Њ": "NJ",
+    "О": "O", "П": "P", "Р": "R", "С": "S", "Т": "T", "Ћ": "Ć", "У": "U", "Ф": "F", "Х": "H", "Ц": "C", "Ч": "Č", "Џ": "DŽ", "Ш": "Š",
+    "Ё": "E", "Й": "J", "Щ": "ŠČ", "Ы": "Y", "Э": "E", "Ю": "JU", "Я": "JA", "І": "I", "Ї": "JI", "Є": "JE", "Ґ": "G", "Ў": "U", "Ѓ": "Đ", "Ќ": "Ć", "Ѕ": "DZ",
+    "Α": "A", "Ά": "A", "Β": "V", "Γ": "G", "Δ": "D", "Ε": "E", "Έ": "E", "Ζ": "Z", "Η": "I", "Ή": "I", "Θ": "TH", "Ι": "I", "Ί": "I", "Ϊ": "I", "Κ": "K", "Λ": "L", "Μ": "M", "Ν": "N", "Ξ": "X",
+    "Ο": "O", "Ό": "O", "Π": "P", "Ρ": "R", "Σ": "S", "Τ": "T", "Υ": "Y", "Ύ": "Y", "Ϋ": "Y", "Φ": "F", "Χ": "CH", "Ψ": "PS", "Ω": "O", "Ώ": "O",
+    "Æ": "AE", "Œ": "OE", "Þ": "TH", "Ð": "Đ", "ẞ": "SS", "Ə": "E", "Ŋ": "N",
+    "[": "(", "]": ")", "’": "'", "‘": "'", "`": "'", "´": "'", "–": "-", "—": "-", "_": " ", "\u00a0": " "
+}
+for (var n in NEAR) for (var q = 0; q < NEAR[n].length; q++) LETTERS[NEAR[n].charAt(q)] = n
+// Hearts, typed or as an emoji, become a heart of dots. Other emojis and typed faces are left out
+// whole, so that no lone 3, D or bracket stays behind.
+function faces(text) {
+    return text.replace(/<\/3+|[0-9#*]\uFE0F?\u20E3/g, " ")
+        .replace(/<3+|[\u2661\u2665\u2763\u2764]|\uD83D[\uDC93\uDC95-\uDC9F\uDDA4]|\uD83E[\uDD0D\uDD0E\uDDE1\uDE75-\uDE77]/g, "\u2665")
+        .replace(/[:;=]['\u2019]?-?[()]+/g, " ")
+        .replace(/(^|\s)[:;=]['\u2019]?-?[DPO3SX*|\/\\]+(?=\s|$)/gi, " ")
+}
+function latin(text) {
+    var up = faces(text).toUpperCase(), o = ""
+    for (var i = 0; i < up.length; i++) o += LETTERS[up.charAt(i)] || up.charAt(i)
+    return o
+}
+// The same text, or nothing when none of it can be shown
+function readable(text) { return word(latin(text)).width ? text : "" }
+// What video sites add around the names is left out, and the band when the song's name repeats it
+function bandName(artist) { return latin(artist).replace(/ - TOPIC$/, "").replace(/VEVO$/, "").trim() }
+function songName(song, band) {
+    var s = latin(song), t = s.replace(/\([^)]*(OFFICIAL|LYRIC|VIDEO|AUDIO|VISUALI|\bHD\b|\bHQ\b|\b4K\b)[^)]*\)/g, "").replace(/\s+/g, " ").trim()
+    if (band && t.indexOf(band + " - ") === 0) t = t.slice(band.length + 3)
+    return t || s
+}
+function wrap(text, max) {
+    var out = [], line = "", words = text.split(/\s+/)
+    for (var i = 0; i < words.length; i++) {
+        var w = words[i]
+        if (!word(w).width) continue
+        if (line && word(line + " " + w).width <= max) { line += " " + w; continue }
+        if (line) out.push(line)
+        while (word(w).width > max) {
+            var n = w.length - 1
+            while (n > 1 && word(w.slice(0, n)).width > max) n--
+            out.push(w.slice(0, n))
+            w = w.slice(n)
+        }
+        line = w
+    }
+    if (line) out.push(line)
+    return out
+}
+// Five lines in all: the band gets one, or two when the song leaves room
+function musicLines(song, artist) {
+    var band = bandName(artist), a = wrap(songName(song, band), 62), b = wrap(band, 62)
+    var low = Math.min(b.length, a.length > 3 ? 1 : 2)
+    return { song: a, band: b.slice(0, low), room: 5 - low }
+}
+function fine(ctx, w, left, y) {
+    var color = ctx.fillStyle
+    for (var c = 0; c < w.cells.length; c++) {
+        if (w.cells[c][2]) ctx.fillStyle = LOW      // a heart is red
+        ctx.fillRect((left + w.cells[c][0]) * 2, y + w.cells[c][1] * 2, 2, 2)
+        if (w.cells[c][2]) ctx.fillStyle = color
+    }
+}
+// The same on the dotted board: EDGE px of black around each letter, so that the board's dots do
+// not touch it
+var EDGE = 1
+function fineOn(ctx, w, left, y, color) {
+    ctx.fillStyle = "#000000"
+    if (EDGE) for (var c = 0; c < w.cells.length; c++) ctx.fillRect((left + w.cells[c][0]) * 2 - EDGE, y + w.cells[c][1] * 2 - EDGE, 2 + 2 * EDGE, 2 + 2 * EDGE)
+    ctx.fillStyle = color
+    fine(ctx, w, left, y)
+}
+// from: the first line shown of a song too long even so
+function music(ctx, time, lines, from, skip) {
+    board(ctx)
+    dotsMid(ctx, SMALL, clock(time), 1, WHITE)
+    var back = []
+    for (var r = 0; r < 5; r++) back.push(NEXT[r].split("").reverse().join(""))
+    picture(ctx, back, 3, 8, skip < 0 ? YELLOW : GREY)
+    picture(ctx, PLAY, 13, 8, GREEN)
+    picture(ctx, NEXT, 21, 8, skip > 0 ? YELLOW : GREY)
+    ctx.fillStyle = "#000000"
+    ctx.fillRect(0, 56, 128, 104)
+    var show = lines.song.slice(from, from + lines.room), n = show.length + lines.band.length
+    var y = 66 + Math.floor((90 - (n * 18 + (lines.band.length ? 4 : 0) - 8)) / 2)
+    for (var i = 0; i < n; i++) {
+        var isBand = i >= show.length, w = word(isBand ? lines.band[i - show.length] : show[i])
+        if (i === show.length) y += 4
+        ctx.fillStyle = isBand ? BLUE : WHITE
+        fine(ctx, w, Math.floor((64 - w.width) / 2), y)
+        y += 18
+    }
+}
+
+// ---------- weather ----------
+var INK = { "Y": YELLOW, "W": WHITE, "G": GREY, "B": BLUE, "M": WARM, "A": AMBER }
+function ink(ctx, rows, c, r) {
+    for (var j = 0; j < rows.length; j++)
+        for (var k = 0; k < rows[j].length; k++) {
+            var i = rows[j].charAt(k)
+            if (i === ".") continue
+            ctx.fillStyle = INK[i]
+            dot(ctx, c + k, r + j)
+        }
+}
+var SUN = ["....YYYYY....","..YYYYYYYYY..","..YYYYYYYYY..",".YYYYYYYYYYY.",".YYYYYYYYYYY.",".YYYYYYYYYYY.","..YYYYYYYYY..","..YYYYYYYYY..","....YYYYY...."]
+var RAYS = [[[14, 1], [14, 15], [6, 8], [22, 8], [8, 2], [20, 2], [8, 14], [20, 14]],
+            [[14, 0], [14, 16], [5, 8], [23, 8], [7, 1], [21, 1], [7, 15], [21, 15]]]
+var MOON = ["....MMMM...","..MMMM.....",".MMMM......",".MMM.......","MMMM.......","MMMM.......","MMMM.......","MMMMM.....M",".MMMMM..MMM",".MMMMMMMMM.","..MMMMMMM..","....MMMM..."]
+var CLOUD = ["......WWWWW.......",".....WWWWWWW......","....WWWWWWWWWWW...","..WWWWWWWWWWWWWW..",".WWWWWWWWWWWWWWWW.","WWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWWWWWW",".WWWWWWWWWWWWWWWW."]
+var GREYCLOUD = CLOUD.map(function(r) { return r.replace(/W/g, "G") })
+var HALFSUN = ["....Y.....","Y...Y...Y.",".Y.....Y..","...YYY....","..YYYYY...",".YYYYYYY..",".YYYYYYY.."]
+var HALFMOON = ["...MMM..",".MMM....",".MM.....","MMM.....","MMM.....","MMMM..M.",".MMMMM.."]
+var FLASH = ["...YYY","..YYY.",".YYYYY","...YY.","..YY..",".YY..."]
+// What the sky does, from the forecast's own number (WMO)
+function sky(code) {
+    if (code >= 95) return "storm"
+    if (code >= 85 || (code >= 71 && code <= 77)) return "snow"
+    if (code >= 51) return "rain"
+    if (code >= 45) return "fog"
+    return code >= 3 ? "cloud" : code === 2 ? "partly" : "clear"
+}
+// The picture has rows 1 to 16; step goes up four times a second
+function skyPicture(ctx, code, day, step) {
+    var k = sky(code), i, j
+    if (k === "clear") {
+        if (!day) { ink(ctx, MOON, 9, 3); return }
+        ink(ctx, SUN, 8, 4)
+        ctx.fillStyle = YELLOW
+        var rays = RAYS[Math.floor(step / 3) % 2]
+        for (i = 0; i < rays.length; i++) if (rays[i][1] > 0) dot(ctx, rays[i][0], rays[i][1])
+        return
+    }
+    if (k === "partly") {
+        if (day) ink(ctx, HALFSUN, 14, 2); else ink(ctx, HALFMOON, 16, 1)
+        ink(ctx, CLOUD, 5, 7)
+        return
+    }
+    if (k === "cloud") { ink(ctx, GREYCLOUD, 10, 2); ink(ctx, CLOUD, 4, 7); return }
+    if (k === "fog") {
+        ink(ctx, GREYCLOUD, 6, 1)
+        ctx.fillStyle = GREY
+        for (j = 0; j < 3; j++)
+            for (i = 0; i < 16; i++) if ((i + j * 5 + Math.floor(step / 4)) % 8 < 6) dot(ctx, 7 + i, 11 + j * 2)
+        return
+    }
+    ink(ctx, k === "snow" ? CLOUD : GREYCLOUD, 6, 1)
+    if (k === "storm" && step % 12 !== 1 && step % 12 !== 3) ink(ctx, FLASH, 12, 10)
+    ctx.fillStyle = k === "snow" ? WHITE : BLUE
+    for (i = 0; i < 5; i++) {
+        if (k === "storm" && i > 0 && i < 4) continue
+        var fall = (Math.floor(step / (k === "snow" ? 3 : 1)) + i * 3) % 7, c = 7 + i * 4
+        if (k === "snow") { dot(ctx, c + (fall % 2), 10 + fall); continue }
+        for (j = 0; j < 2; j++) if (10 + fall + j < 17) dot(ctx, c, 10 + fall + j)
+    }
+}
+var MINUS = ["....","....","....","....","....","####","####"], DEGREE = [".##.","#..#","#..#",".##."]
+function weather(ctx, w, step) {
+    board(ctx)
+    skyPicture(ctx, w.code, w.day, step)
+    var v = String(Math.abs(w.now)), wd = wide(BIG, v) + 5 + (w.now < 0 ? 5 : 0), x = Math.floor((30 - wd) / 2) + (w.now < 0 ? 0 : 1)
+    if (w.now < 0) { picture(ctx, MINUS, x, 18, WHITE); x += 5 }
+    dots(ctx, BIG, v, x, 18, WHITE)
+    picture(ctx, DEGREE, x + wide(BIG, v) + 1, 18, WHITE)
+    ctx.fillStyle = "#000000"
+    ctx.fillRect(0, 122, 128, 38)
+    var name = latin(w.city), lines = word(name).width <= 64 ? [name] : wrap(name, 62)
+    var city = word(lines[Math.floor(step / 8) % lines.length] || "")       // one too long: its lines in turn
+    ctx.fillStyle = BLUE
+    fine(ctx, city, Math.floor((64 - city.width) / 2), 130)
+    var hi = word("\u2191" + w.high + "\u00b0"), lo = word("\u2193" + w.low + "\u00b0"), left = Math.floor((64 - hi.width - 6 - lo.width) / 2)
+    ctx.fillStyle = CORAL
+    fine(ctx, hi, left, 146)
+    ctx.fillStyle = GREY
+    fine(ctx, lo, left + hi.width + 6, 146)
+}
+
+// ---------- news: messages, missed calls, a call from a long name ----------
+// "Group: person" becomes two names, the group above in blue. Four lines in all.
+function newsLines(kind, name, app) {
+    var s = latin(name).trim(), m = kind === "message" ? s.match(/^(.+?)\s*:\s+(.+)$/) : null
+    if (/^[+\d][\d\s()\/-]{8,}$/.test(s)) s = twoLines(s)
+    var who = wrap(m ? m[2] : s, 62), group = m ? wrap(m[1], 62) : []
+    if (!who.length) { who = group; group = [] }
+    if (!who.length) who = wrap(kind === "message" ? "NEW MESSAGE" : kind === "missed" ? "MISSED CALL" : "INCOMING CALL", 62)      // no letters for it
+    // Which app calls; and which one wrote, when it has no sign and its name is not there already
+    if (app && (kind !== "message" ? sign(app) : !m && !sign(app) && s.indexOf(latin(app)) < 0)) group = wrap(latin(app), 62)
+    var most = Math.max(1, 4 - who.length)
+    if (group.length > most) {
+        var last = group[most - 1]
+        while (word(last + "..").width > 62) last = last.slice(0, -1)
+        group = group.slice(0, most)
+        group[most - 1] = last + ".."
+    }
+    return { group: group, who: who, room: 4 - group.length }
+}
+// The apps people know by their sign, 26 x 26 cells of 2 px (made by tools/signs.py):
+// c = the app's colour, w = white, k = black. Others get the plain bubble.
+var SIGNS = {
+    "whatsapp": ["...........ccccc..........","........ccccccccccc.......","......ccccccccccccccc.....",".....ccccccccccccccccc....","....ccccccccccccccccccc...","...cccccccccccccccccccc...","..cccccccccccccccccccccc..","..cccwwwwwccccccccccccccc.","..cccwwwwwccccccccccccccc.",".ccccwwwwwccccccccccccccc.",".cccccwwwwcccccccccccccccc",".cccccwwwwcccccccccccccccc",".cccccwwwwcccccccccccccccc",".ccccccwwwwccccccccccccccc",".ccccccwwwwwcccccccccccccc",".cccccccwwwwwccwwwwcccccc.",".ccccccccwwwwwwwwwwcccccc.","..ccccccccwwwwwwwwwcccccc.","..cccccccccwwwwwwwwccccc..","..cccccccccccwwwwwwccccc..",".cccccccccccccccccccccc...",".ccccccccccccccccccccc....",".cccccccccccccccccccc.....",".cccccccccccccccccc.......",".cccc.....ccccccc.........",".c........................"],
+    "signal": ["..........cc...c..........","........cccc..ccccc.......",".........c......cc........","....ccc.............cc....","...ccc....cccccc....ccc...","...cc...cccccccccc...cc...",".......cccccccccccc...c...",".c....cccccccccccccc......",".cc..cccccccccccccccc...c.",".cc..cccccccccccccccc..cc.","cc..cccccccccccccccccc..cc","....cccccccccccccccccc..cc","....cccccccccccccccccc....","....cccccccccccccccccc....","cc..cccccccccccccccccc....","cc..cccccccccccccccccc..cc",".cc.ccccccccccccccccc..cc.",".c..ccccccccccccccccc..cc.","....cccccccccccccccc....c.","cc..ccccccccccccccc.......","cc..cccccccccccccc...cc...","cc..cccccccccccc....ccc...","cc.................ccc....","cc..cccccc......c.........","ccccccccccc..ccccc........",".cc.......c...cc.........."],
+    "viber": [".....cccccccccccccccc.....","....cccccccccccccccccc....","...cccccccccccccccccccc...","..cccccccccccccccccccccc..",".ccccccccccccwwwwcccccccc.",".cccccccccccccccwwccccccc.",".cccccwwwwcccccccwccccccc.",".cccccwwwwcccwwwcwwcccccc.",".cccccwwwwcccccwccwcccccc.",".cccccwwwwccccccccccccccc.",".cccccwwwcccccccccccccccc.",".ccccccwwwccccccccccccccc.",".ccccccwwwwcccccccccccccc.",".cccccccwwwwccwwwcccccccc.",".ccccccccwwwwwwwwcccccccc.",".cccccccccwwwwwwwcccccccc.",".ccccccccccwwwwwwcccccccc.","..ccccccccccccwwwccccccc..","...cccccccccccccccccccc...","....cccccccccccccccccc....",".....cccccccccccccccc.....","........ccccc.............","........cccc..............","........ccc...............","........cc................","........c................."],
+    "telegram": ["..........cccccc..........",".......cccccccccccc.......",".....cccccccccccccccc.....","....cccccccccccccccccc....","...cccccccccccccccccccc...","..cccccccccccccccccccccc..","..cccccccccccccccccwwccc..",".ccccccccccccccccwwwwcccc.",".cccccccccccccwwwwwwwcccc.",".cccccccccccwwwwccwwwcccc.","cccccccccwwwwwwccwwwwccccc","cccccccwwwwwwcccwwwwcccccc","cccccwwwwwwwcccwwwwwcccccc","ccccccwwwwccwcwwwwwwcccccc","cccccccccccwcwwwwwwwcccccc","ccccccccccwcwwwwwwwwcccccc",".cccccccccwcwwwwwwwcccccc.",".cccccccccwcwcwwwwwcccccc.",".cccccccccwwccccwwwcccccc.","..cccccccccccccccwwccccc..","..cccccccccccccccccccccc..","...cccccccccccccccccccc...","....cccccccccccccccccc....",".....cccccccccccccccc.....",".......cccccccccccc.......","..........cccccc.........."],
+    "mail": ["..........................","..........................","..........................","..........................",".cccccccccccccccccccccccc.","cccccccccccccccccccccccccc","ckkcccccccccccccccccccckkc","cckkkcccccccccccccccckkkcc","ccckkkcccccccccccccckkkccc","ccccckkcccccccccccckkkcccc","cccccckkcccccccccckkcccccc","ccccccckkkcccccckkkccccccc","cccccccckkkcccckkkcccccccc","cccccccckckkcckkkkkccccccc","ccccccckccckkkkccckccccccc","cccccckccccckkccccckcccccc","ccccckcccccccccccccckccccc","cccckcccccccccccccccckcccc","ccckcccccccccccccccccckccc","cckcccccccccccccccccccckcc","cccccccccccccccccccccccccc",".cccccccccccccccccccccccc.","..........................","..........................","..........................",".........................."]
+}
+function sign(app) {
+    var a = app.toLowerCase()
+    for (var k in SIGNS) if (a.indexOf(k) >= 0) return SIGNS[k]
+    return null
+}
+// from: the first line shown of a name too long even so
+function news(ctx, kind, time, lines, from, many, tint, blink, app) {
+    board(ctx)
+    dotsMid(ctx, SMALL, clock(time), 1, WHITE)
+    var w = kind === "message" ? 14 : 12, x = Math.floor((30 - w - (many ? 2 + wide(BIG, many) : 0)) / 2)
+    var show = lines.group.concat(lines.who.slice(from, from + lines.room)), gap = lines.group.length ? 2 : 0
+    // The sign is in the middle with one line below it, and two rows of dots higher with each more
+    var top = 8 + 2 * Math.max(0, 4 - show.length)
+    var rows = kind === "message" ? sign(app || "") : null
+    if (rows) {
+        for (var j = 0; j < rows.length; j++)
+            for (var k = 0; k < rows[j].length; k++) {
+                var ch = rows[j].charAt(k)
+                if (ch === ".") continue
+                ctx.fillStyle = ch === "w" ? WHITE : ch === "k" ? "#000000" : tint
+                ctx.fillRect(6 + x * 4 + k * 2, top * 4 - 4 + j * 2, 2, 2)
+            }
+    } else if (kind === "message") picture(ctx, BUBBLE, x, top, tint)
+    else {
+        picture(ctx, HANDSET, x, top, kind === "call" ? GREEN : LOW)
+        if (kind === "missed") picture(ctx, CROSS, x, top, WHITE)
+        else if (blink) picture(ctx, WAVES, x, top, WHITE)
+    }
+    if (many) dots(ctx, BIG, many, x + w + 2, top, WHITE)
+    var y = 91 + Math.floor((66 - (show.length * 18 + gap - 8)) / 2)
+    for (var i = 0; i < show.length; i++) {
+        if (i === lines.group.length) y += gap
+        var l = word(show[i])
+        fineOn(ctx, l, Math.floor((64 - l.width) / 2), y, i < lines.group.length ? BLUE : WHITE)
+        y += 18
+    }
+}
+
+// ---------- clearing a notice ----------
+var BIN = ["....###....","...#...#...","###########","...........",".#########.",".##.#.#.##.",".##.#.#.##.",".##.#.#.##.",".##.#.#.##.",".##.#.#.##.",".#########."]
+var TICK = ["...........##","..........###",".........###.","........###..","##.....###...","###...###....",".###.###.....","..#####......","...###.......","....#........"]
+// The whole width in narrow letters
+var CLEARED = [".##.#...###..#..##..###.##.","#...#...#...#.#.#.#.#...#.#","#...#...##..###.##..##..#.#","#...#...#...#.#.#.#.#...#.#",".##.###.###.#.#.#.#.###.##."]
+// Whose: two lines at most, the group's name above in blue
+function clearLines(kind, name, app) {
+    var l = newsLines(kind, name, app), group = l.group.slice(0, 1), who = l.who.slice(0, 2 - group.length)
+    function cut(list, whole) {
+        if (list.length === whole.length || !list.length) return list
+        var last = list[list.length - 1]
+        if (/\.\.$/.test(last)) return list
+        while (word(last + "..").width > 62) last = last.slice(0, -1)
+        return list.slice(0, -1).concat(last + "..")
+    }
+    return { group: cut(group, l.group), who: cut(who, l.who) }
+}
+function clear(ctx, lines, done) {
+    board(ctx)
+    if (done) {
+        picture(ctx, TICK, 9, 10, GREEN)
+        picture(ctx, CLEARED, 1, 25, WHITE)
+        return
+    }
+    dotsMid(ctx, SMALL, "CLEAR?", 2, WHITE)
+    picture(ctx, BIN, 9, 9, LOW)
+    var show = lines.group.concat(lines.who), y = show.length > 1 ? 90 : 98
+    for (var i = 0; i < show.length; i++, y += 18) {
+        var l = word(show[i])
+        fineOn(ctx, l, Math.floor((64 - l.width) / 2), y, i < lines.group.length ? BLUE : WHITE)
+    }
+    var yes = word("- YES"), no = word("+ NO")
+    fineOn(ctx, yes, 3, 134, LOW)
+    fineOn(ctx, no, 61 - no.width, 134, WHITE)
+}
+return { WHITE: WHITE, BLUE: BLUE, LOW: LOW, GREEN: GREEN, YELLOW: YELLOW, DAYS: DAYS, SMALL: SMALL, BIG: BIG, BOLT: BOLT, word: word, board: board, dot: dot, dots: dots, dotsMid: dotsMid, picture: picture, bigClock: bigClock, glow: glow, clock: clock, setTwelve: setTwelve, news: news, newsLines: newsLines, music: music, musicLines: musicLines, weather: weather, alarm: alarm, clear: clear, clearLines: clearLines }
+})()
