@@ -13,8 +13,11 @@ import org.json.*;
 class Front {
   /** mine: only apps with lights on. dark: a new message does not light the closed phone. */
   boolean on, mine, hidden, dark;
-  /** Name|latitude|longitude, and |F where Fahrenheit is usual. Without weather place is empty; city stays, to come back to. */
+  /** Name|latitude|longitude, and |F where Fahrenheit is usual: the city that shows first. Without weather place is empty; city stays, to come back to. */
   String place = "", city = "", apps = "all", quiet = "", id = "";
+  /** All cities, in the order they were added, and the country of each. Every one is a page of the front screen, so not many. */
+  static final int MOST = 3;
+  final List<String> places = new ArrayList<>(), where = new ArrayList<>();
 
   static File file(Context c) { return new File(c.getFilesDir(), "front"); }
 
@@ -32,9 +35,13 @@ class Front {
           case "quiet": f.quiet = v; break;
           case "place": f.place = v; break;
           case "city": f.city = v; break;
+          case "places": if (!v.isEmpty()) f.places.addAll(Arrays.asList(v.split(";"))); break;
+          case "where": f.where.addAll(Arrays.asList(v.split(";", -1))); break;
         }
       }
     } catch (IOException e) { } // nothing chosen yet
+    if (f.places.isEmpty() && !f.city.isEmpty()) f.places.add(f.city); // from before there could be more than one
+    while (f.where.size() < f.places.size()) f.where.add("");
     return f;
   }
 
@@ -46,9 +53,31 @@ class Front {
     File f = new File(c.getFilesDir(), "front.new");
     try (FileWriter w = new FileWriter(f)) {
       w.write("id=" + id + "\nview=" + (on ? "on" : "off") + "\napps=" + apps + "\nnames=" + (hidden ? "hidden" : "shown")
-        + "\nmessage=" + (dark ? "dark" : "lights") + "\nquiet=" + quiet + "\nplace=" + place + "\ncity=" + city + "\n");
+        + "\nmessage=" + (dark ? "dark" : "lights") + "\nquiet=" + quiet + "\nplace=" + place + "\ncity=" + city
+        + "\nplaces=" + String.join(";", places) + "\nwhere=" + String.join(";", where.subList(0, places.size())) + "\n");
     } catch (IOException e) { return false; }
     return f.renameTo(file(c));
+  }
+
+  void choose(String p) { place = city = p; }
+
+  /** Left and right on the Weather row: the cities one after another, then off. */
+  void turn(int d) {
+    int n = places.size() + 1, i = place.isEmpty() ? n - 1 : places.indexOf(place);
+    i = (i + d + n) % n;
+    if (i == n - 1) place = ""; else choose(places.get(i));
+  }
+
+  void add(String p, String country) {
+    if (!places.contains(p)) { places.add(p); where.add(country.replace(';', ',')); }
+    choose(p);
+  }
+
+  void remove(int i) {
+    String p = places.remove(i); where.remove(i);
+    if (!p.equals(city)) return;
+    city = places.isEmpty() ? "" : places.get(0);
+    if (!place.isEmpty()) place = city;
   }
 
   /** What the helper says: on, off or failed, and for which choice. Empty from a helper that is too old for this. */
@@ -94,7 +123,7 @@ class Front {
       for (int i = 0; a != null && i < a.length(); i++) {
         JSONObject r = a.getJSONObject(i);
         if (!r.optString("feature_code", "PPL").startsWith("PPL")) continue; // an airport, a mountain
-        String name = r.getString("name").replaceAll("[|\"\\\\\\p{Cntrl}]", " ").trim(), region = r.optString("admin1"), country = r.optString("country");
+        String name = r.getString("name").replaceAll("[|;\"\\\\\\p{Cntrl}]", " ").trim(), region = r.optString("admin1"), country = r.optString("country");
         l.add(new String[]{String.format(Locale.US, "%s|%.2f|%.2f%s", name, r.getDouble("latitude"), r.getDouble("longitude"), FAHRENHEIT.contains(r.optString("country_code")) ? "|F" : ""),
           name, region.isEmpty() || region.equals(name) ? country : region + ", " + country});
       }

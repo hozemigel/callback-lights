@@ -79,9 +79,10 @@ front() {
     systemctl stop callback-lights-keys callback-lights-cable
     tell front "old $id"
   elif [ "$(choice view)" = on ] && [ "$(cat "$D/front" 2> /dev/null)" != "failed $id" ]; then
+    # What was chosen, all at once: the page may be about to show it.
+    { echo "[/]"; for k in apps names message quiet place places; do echo "$k=\"$(choice $k)\""; done; } | conf load $OURS/ || return
     # Its two small programs: the volume keys while the phone is shut, and the charger's cable.
     systemctl start callback-lights-keys callback-lights-cable
-    for k in apps names message quiet place; do conf write "$OURS/$k" "\"$(choice $k)\"" || return; done
     # Someone may have a page of their own there: kept, to be put back.
     there=$(conf read $VIEW)
     case "$there" in
@@ -101,8 +102,12 @@ front() {
   fi
   return 0
 }
+# The weather is being chosen in the app right now: the page starts with it when the phone is closed.
+show() { [ -n "$shown" ] && conf write $OURS/show "\"$(head -c 20 "$A/show" 2> /dev/null | tr -dc 0-9)\""; }
 # Before these versions the phone's system can show no page but its own there: it needs an update first.
-old() { before lipstick-jolla-home-qt5 1.28.54 || before feature-commodore-shimmer 1.1.37; }
+# Looked up once: an update comes with a restart.
+old() { [ -n "$isold" ] || { if older; then isold=yes; else isold=no; fi; }; [ $isold = yes ]; }
+older() { before lipstick-jolla-home-qt5 1.28.54 || before feature-commodore-shimmer 1.1.37; }
 before() {
   v=$(rpm -q --qf '%{VERSION}' "$1" 2> /dev/null) || return 1 # not known: try
   [ "$v" != "$2" ] && [ "$(printf '%s\n' "$v" "$2" | sort -V | head -n 1)" = "$v" ]
@@ -127,7 +132,7 @@ guard() {
   fi
   # The page puts "alive" back as soon as it is there. It has a minute and a half.
   [ -n "$asks" ] || return
-  asks=$((asks + 1))
+  [ -n "$rang" ] || asks=$((asks + 1))
   if [ "$(conf read $OURS/alive)" = "'yes'" ]; then asks=; elif [ $asks -gt 30 ]; then failed; fi
 }
 # After three starts in three minutes the phone itself gives up on its home screen. If they went by too
@@ -203,9 +208,25 @@ stats() {
     tell battery-stats "$(cat /run/callback-lights-stats)"
 }
 
-# Applies the setting when it changes or Wi-Fi changes. Only runs while the phone is awake: sleep
-# does not wake it up.
+# Three seconds, or less when the app has just saved something: then callback-lights-keys rings.
+BELL=/run/callback-lights-bell
+nap() {
+  rang=
+  if [ -n "$bell" ] && ! kill -0 "$bell" 2> /dev/null; then bell=; fi
+  if [ -z "$bell" ] && [ -n "$pipe" ] && [ -d "$A" ]; then /usr/libexec/callback-lights-keys bell "$A" $BELL & bell=$!; fi
+  [ -n "$pipe" ] || { sleep 3; return; }
+  read -r -t 3 _ <&3
+  case $? in 0) rang=yes ;; 2) pipe= ;; esac # 2: this shell cannot wait like that
+  return 0
+}
+# What the app saved. By its words and not by its time, which cannot tell two changes in one second.
+saved() { head -c 20000 "$A/$1" 2> /dev/null; }
+
+# Applies the setting when it changes or Wi-Fi changes. Only runs while the phone is awake: nothing
+# here wakes it up.
 watch() {
+  bell= pipe= isold= showlast=start
+  rm -f $BELL; mkfifo -m 600 $BELL && exec 3<> $BELL && pipe=yes
   last= asked= bluelast= soundlast=start frontlast=start
   shown= home= asks= start1= start2= start3=
   # Early after a restart the battery reads -1 for a while: wait for it, a minute at most.
@@ -213,24 +234,26 @@ watch() {
   # Started unplugged (after a restart, say): counts from now.
   plugged=$(charging)
   [ -e $U ] || [ $plugged = yes ] || unplugged
-  while sleep 3; do
+  while nap; do
     # Taken off the charger, also when the phone's own signal for it was missed.
     now_plugged=$(charging)
     [ $plugged = yes ] && [ $now_plugged = no ] && unplugged
     plugged=$now_plugged
     # The Battery page is open and asks for fresh numbers.
-    a=$(stat -c %Y "$A/battery-ask" 2> /dev/null)
+    a=$(saved battery-ask)
     [ "$a" != "$asked" ] && { asked=$a; stats; }
-    now=$(stat -c %Y "$A/wifi-ipv6" 2> /dev/null)
+    now=$(saved wifi-ipv6)
     if [ "$now" != "$last" ] || [ -e /run/callback-lights-wifi ]; then
       rm -f /run/callback-lights-wifi; last=$now; wifi
     fi
-    b=$(stat -c %Y "$A/blue-light" 2> /dev/null)
+    b=$(saved blue-light)
     [ "$b" != "$bluelast" ] && { bluelast=$b; [ -n "$b" ] && blue; }
-    o=$(stat -c %Y "$A/sound" 2> /dev/null)
+    o=$(saved sound)
     [ "$o" != "$soundlast" ] && { soundlast=$o; [ -n "$o" ] && sound || route; }
-    f=$(stat -c '%Y %i' "$A/front" 2> /dev/null)
+    f=$(saved front)
     if [ "$f" != "$frontlast" ] || { [ -d "$D" ] && [ ! -e "$D/front" ]; }; then front && frontlast=$f; fi
+    w=$(saved show)
+    [ "$w" != "$showlast" ] && show && showlast=$w
     guard
   done
 }

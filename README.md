@@ -156,11 +156,11 @@ In Lights you choose:
 - **Apps**: all of them, or **My apps**, only those whose lights are on in Notifications. That keeps out news you don't need. Calls always show
 - **Names**: shown, or hidden, so that only the app and the number of messages can be read from the closed phone. The text of a message never shows
 - **New message**: lights the closed phone for about ten seconds, or stays dark until you press a volume key. In quiet hours, and while the phone is set to **Do not disturb**, it always stays dark
-- **Weather**: your city, or off
+- **Weather**: up to three cities, or off. Left and right on that row pick the city that shows first, OK adds and removes cities. Close the phone while you are on that row and the front screen starts with that city; after that it starts with the clock again, and the cities are the pages after it
 
 What Android itself keeps silent, such as a muted chat, does not show there, and neither does what stays for as long as an app runs, such as a VPN. The lights leave those out too.
 
-Clearing a message there is the same as swiping it away on the open phone. The clock follows the phone's setting for 12 or 24 hours. Weather is in °C, or in °F for a city in a country that uses it; if you have set a unit for the phone's own weather, that one is used.
+Clearing a message there is the same as swiping it away on the open phone. The clock follows the phone's setting for 12 or 24 hours. Weather is in °C, or in °F if the first city on your list is in a country that uses it; if you have set a unit for the phone's own weather, that one is used.
 
 The phone's own page also has signal bars and a sign for the privacy switch; this one does not. The colour you pick for the outer screen in the phone's settings is only for the phone's own page.
 
@@ -195,7 +195,7 @@ More tweaks will come there.
 Lights goes online only for two things, both off at first:
 
 - **Updates**: at most once a day, when you open Lights, it asks GitHub which release is the newest. Nothing about you or your phone is sent; GitHub sees only your IP address, as with any web page. Downloads go through the phone's browser.
-- **Weather** on the front screen: when you look for your city, open-meteo.com gets the letters you type. After that it is asked for the forecast of that city, by its position to about a kilometre, once an hour at most and only when you look at the front screen. It sees your IP address too. Without a city nothing is asked.
+- **Weather** on the front screen: when you look for your city, open-meteo.com gets the letters you type. After that it is asked for the forecast of your cities, by their position to about a kilometre, once an hour at most, and only when you look at the front screen or choose the weather in Lights. When you add a city it is asked at once. It sees your IP address too. Without a city nothing is asked.
 
 The front screen shows who wrote or called, and never the text of a message. With **Names** set to hidden it shows only the app. To count new messages it keeps a number for each person under a code made from the name, not the name itself.
 

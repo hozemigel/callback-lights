@@ -40,7 +40,7 @@ Rectangle {
         if (charging) p.push({ source: "DotsCharge.qml" })
         if (low) p.push({ source: "DotsBattery.qml" })
         p.push({ source: "Dots.qml" })
-        if (weather) p.push({ source: "DotsWeather.qml", weather: weather })
+        for (var i = 0; i < weather.length; i++) p.push({ source: "DotsWeather.qml", id: "weather " + weather[i].place, weather: weather[i] })
         if (nextAlarm) p.push(nextAlarm)
         return p
     }
@@ -88,6 +88,7 @@ Rectangle {
         if (greeting || alarmState > 0) { see(); return }
         var last = Math.min(index, pages.length - 1)
         index = Date.now() - darkSince >= 4000 ? start() : keys.exists ? last : (last + 1) % pages.length
+        toWeather()
         see()
     }
     // Where to begin: at the music, unless something came that was not on the cover yet
@@ -164,6 +165,7 @@ Rectangle {
         var asleep = over
         stay()
         touched = Date.now()
+        first = 0
         if (asleep) return                                          // it looked dark already: only light it
         if (alarmState === 1) snooze()
         else if (alarmState === 2) { if (Date.now() - snoozedAt > 2000) alarmState = 0 }           // not a double press
@@ -484,7 +486,7 @@ Rectangle {
         onObjectRemoved: refresh.restart()
     }
     Timer { id: refresh; interval: 50; onTriggered: root.collect() }
-    Component.onCompleted: { D.setTwelve(clock.value === "12"); started = true; here(); refresh.restart() }
+    Component.onCompleted: { D.setTwelve(clock.value === "12"); shownFor = show.value; started = true; here(); refresh.restart() }
 
     // An app that calls, by the form of its notice: 1 = it rings, 2 = being talked, 3 = missed (the phone's own too)
     function calling(o) {
@@ -594,7 +596,7 @@ Rectangle {
         if (newer) drop(); else check(at)
         if (!rings) callDone = ""
         if (JSON.stringify(rings) !== JSON.stringify(appCall)) appCall = rings
-        if (newer) { index = music ? 1 : 0; greet() }       // something new came: show it first
+        if (newer) { first = 0; index = music ? 1 : 0; greet() }       // something new came: show it first
     }
     // Without names: one entry for all that came in an app, and how many
     function byApp(list) {
@@ -633,35 +635,50 @@ Rectangle {
 
     // From open-meteo.com, free and without an account; it is told the place below and nothing else.
     // Without a place nothing is asked.
-    // Asked only when the cover is lit and the last answer is an hour old, so it never wakes the phone.
-    // An answer covers three days: without a network the page still shows the right hour.
-    ConfigurationValue { id: place; key: "/apps/lights-cover/place"; defaultValue: ""; onValueChanged: root.look() }  // Name|latitude|longitude, or empty: no weather
+    // Asked only when the cover is lit and the last answer is an hour old, so it never wakes the phone,
+    // and as the cities are chosen in the app, so that it is there when the phone is closed.
+    // One question for all of them. An answer covers three days: without a network the page still shows the right hour.
+    ConfigurationValue { id: place; key: "/apps/lights-cover/place"; defaultValue: "" }  // Name|latitude|longitude: the first one, or empty: no weather
+    ConfigurationValue { id: others; key: "/apps/lights-cover/places"; defaultValue: "" }  // all of them, with ; between
     ConfigurationValue { id: forecast; key: "/apps/lights-cover/forecast"; defaultValue: ""; onValueChanged: root.look() }
-    // Degrees as set for the phone's own weather, else as usual in that country (the app adds |F)
-    ConfigurationValue { id: degrees; key: "/sailfish/weather/temperature_unit"; defaultValue: ""; onValueChanged: root.look() }
-    readonly property string unit: degrees.value === "fahrenheit" || (degrees.value !== "celsius" && /\|F$/.test(place.value)) ? "fahrenheit" : "celsius"
-    property var weather: null
+    readonly property var places: {
+        var l = place.value ? [place.value] : [], all = String(others.value || "").split(";")
+        for (var i = 0; l.length && i < all.length; i++) if (all[i] !== "" && l.indexOf(all[i]) < 0) l.push(all[i])
+        return l
+    }
+    onPlacesChanged: chosen()
+    // Degrees as set for the phone's own weather, else as usual in the country of the city added first (the app adds |F there)
+    ConfigurationValue { id: degrees; key: "/sailfish/weather/temperature_unit"; defaultValue: "" }
+    readonly property string unit: degrees.value === "fahrenheit" || (degrees.value !== "celsius" && /\|F$/.test(String(others.value || "").split(";")[0] || place.value)) ? "fahrenheit" : "celsius"
+    onUnitChanged: chosen()
+    property var weather: []
     property var request: null
     property int tries: 0
     onTimeChanged: look()
+    function told() { try { var f = JSON.parse(forecast.value); if (f.at && f.unit === unit) return f } catch (e) { } return null }   // null: nothing asked yet
     function look() {
-        var w = null
-        try {
-            var f = JSON.parse(forecast.value), now = Date.now() / 1000, h = Math.floor((now - f.start) / 3600), d = 0
-            while (d + 1 < f.days.length && f.days[d + 1] <= now) d++
-            if (f.place === place.value && f.unit === unit && h >= 0 && h < f.temp.length)
-                w = { city: f.place.split("|")[0], now: Math.round(f.temp[h]), code: f.code[h], day: f.light[h] === 1,
-                      high: Math.round(f.high[d]), low: Math.round(f.low[d]) }
-        } catch (e) { }                         // nothing asked yet
-        if (JSON.stringify(w) !== JSON.stringify(weather)) weather = w
+        var f = told(), l = []
+        for (var i = 0; f && i < places.length; i++) {
+            var c = f.at[places[i]]
+            if (!c) continue
+            var now = Date.now() / 1000, h = Math.floor((now - c.start) / 3600), d = 0
+            while (d + 1 < c.days.length && c.days[d + 1] <= now) d++
+            if (h >= 0 && h < c.temp.length)
+                l.push({ place: places[i], city: places[i].split("|")[0], now: Math.round(c.temp[h]), code: c.code[h], day: c.light[h] === 1,
+                         high: Math.round(c.high[d]), low: Math.round(c.low[d]) })
+        }
+        if (JSON.stringify(l) !== JSON.stringify(weather)) weather = l
+        toWeather()
     }
+    function chosen() { look(); if (started && (lit || !shut)) { tries = 0; asking_.restart() } }
+    Timer { id: asking_; interval: 50; onTriggered: root.ask() }        // both values have come by then
     function ask() {
-        var p = place.value.split("|"), age = Infinity
-        if (p.length < 3 || request || tries > 2) return
-        try { var f = JSON.parse(forecast.value); if (f.place === place.value && f.unit === unit) age = Date.now() / 1000 - f.asked } catch (e) { }
+        if (!places.length || request || tries > 2) return
+        var f = told(), age = f ? Date.now() / 1000 - f.asked : Infinity
+        for (var i = 0; i < places.length; i++) if (!f || !f.at[places[i]]) age = Infinity
         if (age >= 0 && age < 3600) return
         tries++
-        var x = new XMLHttpRequest(), from = place.value, inUnit = unit
+        var x = new XMLHttpRequest(), from = places, inUnit = unit
         request = x
         late.restart()
         x.onreadystatechange = function() {
@@ -669,18 +686,42 @@ Rectangle {
             root.request = null
             late.stop()
             try {
-                var a = JSON.parse(x.responseText)
-                forecast.value = JSON.stringify({ place: from, unit: inUnit, asked: Math.floor(Date.now() / 1000), start: a.hourly.time[0],
-                    temp: a.hourly.temperature_2m, code: a.hourly.weather_code, light: a.hourly.is_day,
-                    days: a.daily.time, high: a.daily.temperature_2m_max, low: a.daily.temperature_2m_min })
-            } catch (e) { again.restart() }     // Wi-Fi may need a moment after sleep
+                var all = JSON.parse(x.responseText), at = {}
+                if (all.length === undefined) all = [all]                   // one city: no list
+                for (var i = 0; i < from.length; i++) {
+                    var a = all[i]
+                    at[from[i]] = { start: a.hourly.time[0], temp: a.hourly.temperature_2m, code: a.hourly.weather_code, light: a.hourly.is_day,
+                                    days: a.daily.time, high: a.daily.temperature_2m_max, low: a.daily.temperature_2m_min }
+                }
+                forecast.value = JSON.stringify({ unit: inUnit, asked: Math.floor(Date.now() / 1000), at: at })
+            } catch (e) { again.restart(); return }     // Wi-Fi may need a moment after sleep
+            if (from !== root.places) root.ask()        // another city was added meanwhile
         }
-        x.open("GET", "https://api.open-meteo.com/v1/forecast?latitude=" + p[1] + "&longitude=" + p[2]
+        function each(n) { return from.map(function(p) { return p.split("|")[n] }).join(",") }
+        x.open("GET", "https://api.open-meteo.com/v1/forecast?latitude=" + each(1) + "&longitude=" + each(2)
                + "&hourly=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&timeformat=unixtime&timezone=auto&forecast_days=3&temperature_unit=" + inUnit)
         x.send()
     }
     Timer { id: late; interval: 8000; onTriggered: { var x = root.request; root.request = null; if (x) x.abort(); again.restart() } }
-    Timer { id: again; interval: 3000; onTriggered: if (root.lit) root.ask() }
+    Timer { id: again; interval: 3000; onTriggered: if (root.lit || !root.shut) root.ask() }
+
+    // While the weather is being chosen in the app there is a number here, a new one each time. Closing the
+    // phone then shows the city chosen, once; after that the cover starts with the clock again.
+    ConfigurationValue { id: show; key: "/apps/lights-cover/show"; defaultValue: ""; onValueChanged: { if (Date.now() - shutAt < 4000) root.closed(); root.chosen() } }
+    property string shownFor: "-"       // the number it was done for; "-": the page was not there yet
+    property double shutAt: 0
+    property double first: 0            // since when it waits: for the light, or for the first answer
+    function closed() {
+        if (show.value === "" || show.value === shownFor) return
+        shownFor = show.value
+        first = Date.now()
+        toWeather()
+    }
+    function toWeather() {
+        if (!first || !shut || !lit || greeting) return
+        if (Date.now() - first > 12000) { first = 0; return }
+        for (var i = 0; i < pages.length; i++) if (pages[i].id === "weather " + place.value) index = i
+    }
 
     // ---------- the page ----------
 
@@ -689,6 +730,8 @@ Rectangle {
     // phone opens the page asks to go on for a moment and leaves a black picture there.
     property bool sure: false           // lit for two seconds: show the page, whatever the lid says
     onShutChanged: {
+        shutAt = shut ? Date.now() : 0
+        if (shut) closed(); else first = 0
         if (shut) { if (wipe.running) { wipe.stop(); shimmer.call("KeepLit", [false]) } return }
         sure = false
         shimmer.call("KeepLit", [true])

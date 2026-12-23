@@ -1,0 +1,3 @@
+Weather for up to three cities on the front screen. Close the phone on the Weather row and that city shows first.
+Settings that need the helper are applied almost at once.
+The loading circle has its own place at the top right.

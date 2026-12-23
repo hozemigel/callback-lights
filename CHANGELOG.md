@@ -4,6 +4,17 @@ What changed in Lights, newest first. The website shows the same text: https://h
 
 To update with the helper, install the new `lights-helper.rpm`: since 1.9.4 it carries the app too. Without the helper, install the new `lights.apk`. Your settings stay.
 
+## 2.0.3 (2026-12-23): Weather for up to three cities
+
+### New
+- **Up to three cities** on the front screen. On the **Weather** row, left and right pick the city that shows first, and OK opens the list to add or remove one.
+- **Close the phone on the Weather row** and the front screen starts with that city. After that it starts with the clock again, with your cities as the pages after it.
+
+### Changed
+- **Settings that need the helper are applied almost at once.** Before, it could take three seconds.
+- The loading circle has its own place at the top right, with room around it.
+- All cities show °C or °F by the first city on your list, unless the phone's own weather has a unit set.
+
 ## 2.0.2 (2026-12-23): The front screen no longer freezes
 
 ### Fixed
