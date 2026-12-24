@@ -152,6 +152,8 @@ td { color: var(--muted) }
 .bar i[style] { width: calc(var(--full) * var(--part)); width: round(up, calc(var(--full) * var(--part)), 6px) }
 .bar.off { --c: #5ab9ff }
 .bar.on { --c: #ff7a5c }
+.bar.lights { --c: #f5c000 }
+.bar.own { --c: #9aa3a8 }
 .numbers i { display: inline-block; width: 14px; height: 3px; margin-right: 8px; vertical-align: middle }
 .numbers .off { background: #5ab9ff }
 .numbers .on { background: #ff7a5c }
