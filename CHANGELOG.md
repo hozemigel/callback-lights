@@ -4,6 +4,11 @@ What changed in Lights, newest first. The website shows the same text: https://h
 
 To update with the helper, install the new `lights-helper.rpm`: since 1.9.4 it carries the app too. Without the helper, install the new `lights.apk`. Your settings stay.
 
+## 2.0.8 (2026-12-24): Keypad light Off stays off
+
+### Fixed
+- With **Keypad light** set to **Off**, the keys still lit up for a minute when you closed the phone on the charger. The phone does that by itself, even when its own setting is off. Now they stay dark.
+
 ## 2.0.7 (2026-12-24): The keypad light can be dimmed
 
 ### New

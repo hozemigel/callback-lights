@@ -59,7 +59,8 @@ static int bell(const char *dir, const char *pipe)
 // when it is dark, as set in the phone's settings. While it is on, the light's pin is taken from that switch
 // and given back 400 times a second. It is dark for most of the time then, and looks weaker. The phone goes on
 // deciding when it is lit, and without this program it is as bright as ever.
-// FILE holds how much of the time it is lit, in percent. "show" and the phone's uptime after it say that this
+// FILE holds how much of the time it is lit, in percent. 0 keeps it dark whatever the phone does: put on the
+// charger and closed, the phone lights the keys for a minute, also when its own setting says off. "show" and the phone's uptime after it say that this
 // was chosen just now: then the light comes on for a few seconds. While the light is off this sleeps.
 #define LIGHT "/sys/keylight_ctrl/control"
 #define PIN 19
@@ -120,7 +121,7 @@ static int news(int in, int w_light)
 
 static int dim(const char *file)
 {
-    int in = inotify_init1(IN_CLOEXEC | IN_NONBLOCK), quick = -1, percent = 100, on = 0, dims = 0, turns = 0, what = CHOSEN;
+    int in = inotify_init1(IN_CLOEXEC | IN_NONBLOCK), quick = -1, percent = 100, on = 0, dims = 0, held = 0, turns = 0, what = CHOSEN;
     long long next = 0, owed = 0, end = 0;
     light = open(LIGHT, O_RDWR | O_CLOEXEC);
     pins = open(PINS, O_WRONLY | O_CLOEXEC);
@@ -142,9 +143,19 @@ static int dim(const char *file)
                 int f = open(file, O_RDONLY | O_CLOEXEC);
                 if (f >= 0) { if (read(f, s, sizeof s - 1) < 0) { } close(f); }
                 percent = atoi(s);
-                if (percent < 1 || percent > 100) percent = 100;
+                if (percent < 0 || percent > 100 || (!percent && *s != '0')) percent = 100;
                 show = just_now(s);
             }
+            if (!percent) {     // dark: the pin stays taken, and there is nothing more to do
+                if (showing) { put(light, "0"); showing = 0; put_in("/sys/power/wake_unlock", WAKE); }
+                if (quick >= 0) close(quick);
+                quick = -1; dims = 0; held = 1;
+                take();
+                what = 0;
+                if (poll(&wait, 1, -1) > 0) what = news(in, w);
+                continue;
+            }
+            if (held) { give(); held = 0; }
             what = 0;
             char c = '0';
             on = pread(light, &c, 1, 0) == 1 && c == '1';

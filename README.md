@@ -186,7 +186,7 @@ The page shows where sound goes right now, and says so when Bluetooth is chosen 
 
 The phone can only switch the light behind the keys on or off, and in a dark room that can be too bright. **Tweaks**, **Keypad light** sets how bright it is: **Off**, **2 %**, **5 %**, **10 %**, **25 %**, **50 %** or **Full**. When you pick one, the keys light up for a few seconds so that you can see it. It needs the helper.
 
-When they light up is still up to the phone: **Settings**, **Keypad**. **Off** here is the same as turning **Keypad backlight** off there, and any other choice turns it on.
+When they light up is still up to the phone: **Settings**, **Keypad**. **Off** here turns **Keypad backlight** off there, and any other choice turns it on. Off also keeps the keys dark when you close the phone on the charger: the phone lights them for a minute then, even with its own setting off.
 
 There is no real dimmer in the phone. The helper switches the light off and on again 400 times a second, too fast to see, so 10 % means that it is lit for a tenth of the time. That takes 4 to 12 % of one of the phone's eight processor cores, and only while the keys are lit; the rest of the time the program sleeps. If a later version of Sailfish OS no longer allows this, Lights says so and the light is on or off, as before.
 

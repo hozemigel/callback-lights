@@ -1,0 +1,1 @@
+Keypad light Off now stays off: the keys no longer light up when you close the phone on the charger. It needs the helper.
