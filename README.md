@@ -157,7 +157,7 @@ In Lights you choose:
 - **Apps**: all of them, or **My apps**, only those whose lights are on in Notifications. That keeps out news you don't need. Calls always show
 - **Names**: shown, or hidden, so that only the app and the number of messages can be read from the closed phone. The text of a message never shows
 - **New message**: lights the closed phone for about ten seconds, or stays dark until you press a volume key. In quiet hours, and while the phone is set to **Do not disturb**, it always stays dark
-- **Weather**: up to three cities, or off. Left and right on that row pick the city that shows first, OK adds and removes cities. Close the phone while you are on that row and the front screen starts with that city; after that it starts with the clock again, and the cities are the pages after it
+- **Weather**: up to three cities, or off. Left and right on that row pick the city that shows first, OK adds and removes cities. Close the phone while you are on that row and the front screen starts with that city; after that it starts with the clock again. The page after the clock is the next alarm, if one is set, and then come the cities
 
 What Android itself keeps silent, such as a muted chat, does not show there, and neither does what stays for as long as an app runs, such as a VPN. The lights leave those out too.
 

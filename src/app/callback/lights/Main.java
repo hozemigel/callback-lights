@@ -243,7 +243,7 @@ public class Main extends Activity {
     {"call", "Calls", "Who is calling, also from", "WhatsApp and other apps.", "Open the phone to answer."},
     {"alarm", "Alarm", "When it rings, volume up or", "down snoozes it. You set it", "in the phone's own Clock."},
     {"music", "Music", "Volume up: next song.", "Volume down: song before.", "Held a moment: other pages."},
-    {"weather", "Weather", "Your cities, after the clock.", "Pick them on the Weather", "row, up to three."},
+    {"weather", "Weather", "Your cities, after the clock", "and the alarm. Pick them on", "the Weather row, up to three."},
     {"charge", "Charging, low battery", "Comes by itself when you", "plug in, and when 15 % or", "less is left."}};
 
   void guide() { screen = GUIDE; sel = 0; view.invalidate(); }

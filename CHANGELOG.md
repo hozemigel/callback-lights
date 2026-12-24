@@ -4,6 +4,11 @@ What changed in Lights, newest first. The website shows the same text: https://h
 
 To update with the helper, install the new `lights-helper.rpm`: since 1.9.4 it carries the app too. Without the helper, install the new `lights.apk`. Your settings stay.
 
+## 2.0.6 (2026-12-24): The next alarm before the weather
+
+### Changed
+- **With an alarm set, its page comes right after the clock** on the front screen, and the weather after it. Before, it was the last page. Without an alarm the weather follows the clock, as always.
+
 ## 2.0.5 (2026-12-23): Signal and Wi-Fi can be hidden
 
 ### New

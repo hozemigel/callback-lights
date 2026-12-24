@@ -2,7 +2,7 @@
 // dconf /desktop/lipstick-jolla-home/aux_display_view; the helper puts this one there when the front
 // screen is turned on in the app, and what was chosen for it under /apps/lights-cover.
 // A call always wins, then an alarm. Else: missed calls and messages, charging, low battery,
-// the clock, the weather, the next alarm. Volume up shows the next page, down the one before; the cover stays lit.
+// the clock, the next alarm, the weather. Volume up shows the next page, down the one before; the cover stays lit.
 // On a message or a missed call volume down asks CLEAR?, and once more takes it away for good.
 // While music plays its page comes first, and there a short press changes the song, a long one the page.
 import QtQuick 2.6
@@ -40,8 +40,8 @@ Rectangle {
         if (charging) p.push({ source: "DotsCharge.qml" })
         if (low) p.push({ source: "DotsBattery.qml" })
         p.push({ source: "Dots.qml" })
-        for (var i = 0; i < weather.length; i++) p.push({ source: "DotsWeather.qml", id: "weather " + weather[i].place, weather: weather[i] })
         if (nextAlarm) p.push(nextAlarm)
+        for (var i = 0; i < weather.length; i++) p.push({ source: "DotsWeather.qml", id: "weather " + weather[i].place, weather: weather[i] })
         return p
     }
     property int index: 0

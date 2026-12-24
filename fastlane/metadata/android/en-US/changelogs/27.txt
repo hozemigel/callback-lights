@@ -1,0 +1,1 @@
+With an alarm set, its page on the front screen comes right after the clock, and the weather after it.
