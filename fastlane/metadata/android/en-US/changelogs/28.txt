@@ -1,0 +1,3 @@
+The light behind the keys can be dimmed: Tweaks, Keypad light. It needs the helper.
+When the keys light up is still up to the phone. Nothing changes until you pick a brightness.
+The menu has a new order: Front screen, Notifications, Tweaks, Battery, Helper, Updates.

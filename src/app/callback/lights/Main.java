@@ -157,6 +157,26 @@ public class Main extends Activity {
   }
   String blueDone() { return Events.read(new File(Events.dir(this), "blue")); }
 
+  /** How bright the light behind the number keys is: off, a percentage or full, and when that was chosen. The helper reads it. */
+  static final String[] KEYPAD = {"off", "2", "5", "10", "25", "50", "full"}, KEYPAD_NAMES = {"Off", "2 %", "5 %", "10 %", "25 %", "50 %", "Full"};
+  File keypadFile() { return new File(getFilesDir(), "keypad-light"); }
+  /** What the helper last did; "no" in front when the phone's system does not let it dim the light. */
+  String keypadDone() { return Events.read(new File(Events.dir(this), "keypad-light")); }
+  boolean keypadWaits() { return !keypadDone().endsWith(Events.read(keypadFile())); }
+  /** The phone's own switch for that light, in its Settings. Only a helper that can dim says where it stands. */
+  String keypadSwitch() { return Events.read(new File(Events.dir(this), "keypad-switch")); }
+  int keypad() {
+    int i = Arrays.asList(KEYPAD).indexOf(Events.read(keypadFile()).split(" ")[0]);
+    if (keypadWaits()) return Math.max(i, 0);
+    return keypadSwitch().equals("off") ? 0 : i > 0 ? i : KEYPAD.length - 1;
+  }
+  void setKeypad(int i) {
+    if (keypadSwitch().isEmpty()) return;
+    try (java.io.FileWriter w = new java.io.FileWriter(keypadFile())) { w.write(KEYPAD[i] + " " + System.currentTimeMillis() + "\n"); }
+    catch (java.io.IOException e) { android.widget.Toast.makeText(this, "Could not save", android.widget.Toast.LENGTH_LONG).show(); }
+    view.invalidate();
+  }
+
   /** Where sound goes: "auto" (the phone decides), "speaker" or "bluetooth". The helper reads it. */
   static final String[] SOUND = {"auto", "speaker", "bluetooth"}, SOUND_NAMES = {"Auto", "Speaker", "Bluetooth"};
   File soundFile() { return new File(getFilesDir(), "sound"); }
@@ -182,9 +202,10 @@ public class Main extends Activity {
 
   /** Left and right on a Tweaks row. */
   void tweak(int d) {
-    if (sel == 0) setWifi(!"off".equals(wifi()));
-    else if (sel == 1) setBlue(!blue());
-    else setSound((sound() + d + SOUND.length) % SOUND.length);
+    if (sel == 0) setKeypad((keypad() + d + KEYPAD.length) % KEYPAD.length);
+    else if (sel == 1) setSound((sound() + d + SOUND.length) % SOUND.length);
+    else if (sel == 2) setWifi(!"off".equals(wifi()));
+    else setBlue(!blue());
   }
 
   // ---- front screen: what is chosen here the helper gives to the phone's home screen ----
@@ -366,7 +387,7 @@ public class Main extends Activity {
 
   // ---- what the keys do ----
 
-  int count() { return screen == MENU ? 6 : screen == FRONT ? (frontReady() ? WEATHER + 1 : 1) : screen == CITY ? found.size() : screen == CITIES ? Math.min(Front.MOST, front.places.size() + 1) : screen == GUIDE ? PAGES.length - 2 : screen == UPDATES ? 1 + (busy() ? 0 : downloads().size()) : screen == BATTERY ? 1 : screen == TWEAKS ? (Events.helper(this) ? 3 : 1) : screen == HOME ? apps.size() : screen == ADD ? more.size() : screen == PEOPLE ? chats.size() : screen == QUIET ? 3 : removeRow() + 1; }
+  int count() { return screen == MENU ? ROWS.length : screen == FRONT ? (frontReady() ? WEATHER + 1 : 1) : screen == CITY ? found.size() : screen == CITIES ? Math.min(Front.MOST, front.places.size() + 1) : screen == GUIDE ? PAGES.length - 2 : screen == UPDATES ? 1 + (busy() ? 0 : downloads().size()) : screen == BATTERY ? 1 : screen == TWEAKS ? (Events.helper(this) ? 4 : 1) : screen == HOME ? apps.size() : screen == ADD ? more.size() : screen == PEOPLE ? chats.size() : screen == QUIET ? 3 : removeRow() + 1; }
 
   /** On the page of an app, calls or SMS, row 6 leads to its people. */
   boolean hasPeople() { String k = apps.get(app)[0]; return !Rule.isPerson(k) && (!k.startsWith("@") || k.equals(Events.CALL) || k.equals(Events.MISSED) || k.equals(Events.SMS)); }
@@ -461,27 +482,24 @@ public class Main extends Activity {
 
   void helperPage(int from) { helperFrom = from; screen = HELPER; sel = 0; view.invalidate(); }
 
-  void menu(int row) { screen = MENU; sel = row; view.invalidate(); }
+  /** The pages of the menu, from the top. onDraw has their words in the same order. */
+  static final int[] ROWS = {FRONT, HOME, TWEAKS, BATTERY, HELPER, UPDATES};
+
+  /** The menu, on the row of this page. */
+  void menu(int page) { screen = MENU; sel = 0; while (ROWS[sel] != page) sel++; view.invalidate(); }
 
   void openMenu(int row) {
-    if (row == 0) home("");
-    else if (row == 1) frontPage(0);
-    else if (row == 2) { screen = BATTERY; sel = 0; view.invalidate(); }
-    else if (row == 3) { screen = TWEAKS; sel = 0; view.invalidate(); }
-    else if (row == 4) helperPage(MENU);
-    else { screen = UPDATES; sel = 0; view.invalidate(); }
+    if (ROWS[row] == HOME) home("");
+    else if (ROWS[row] == FRONT) frontPage(0);
+    else if (ROWS[row] == HELPER) helperPage(MENU);
+    else { screen = ROWS[row]; sel = 0; view.invalidate(); }
   }
 
   void back() {
     Player.stop("test");
     if (screen == MENU) { finish(); return; }
-    if (screen == HOME) { menu(0); return; }
-    if (screen == FRONT) { menu(1); return; }
+    if (screen == HOME || screen == FRONT || screen == BATTERY || screen == TWEAKS || screen == UPDATES || screen == HELPER && helperFrom == MENU) { menu(screen); return; }
     if (screen == GUIDE) { frontPage(0); return; }
-    if (screen == BATTERY) { menu(2); return; }
-    if (screen == TWEAKS) { menu(3); return; }
-    if (screen == UPDATES) { menu(5); return; }
-    if (screen == HELPER && helperFrom == MENU) { menu(4); return; }
     if (screen == HELPER && helperFrom == FRONT) { frontPage(0); return; }
     if (screen == HELPER && (helperFrom == BATTERY || helperFrom == TWEAKS)) { screen = helperFrom; sel = 0; view.invalidate(); return; }
     if ((screen == PEOPLE || screen == CITY) && !typed.isEmpty()) { erase(); return; }
@@ -737,10 +755,10 @@ public class Main extends Activity {
       if (m.screen == MENU) {
         title = "Lights"; left = "Exit";
         String[][] rows = {
-          {"Notifications", m.allowed ? "Colours for each app" : "Needs notification access"},
           {"Front screen", m.frontSummary()},
+          {"Notifications", m.allowed ? "Colours for each app" : "Needs notification access"},
+          {"Tweaks", helper ? "Keypad backlight and more" : "Keypad backlight. Needs the helper"},
           {"Battery", Events.read(new File(BAT, "capacity")) + " %, " + (Events.read(new File(BAT, "status")).equals("Charging") ? "charging " + m.charge() : "using " + m.milliamps() + " mA")},
-          {"Tweaks", !helper ? "Needs the helper" : "IPv6 " + ("off".equals(m.wifi()) ? "off" : "on") + ", blue light " + (m.blue() ? "on" : "off") + (m.sound() > 0 ? ", sound " + Main.SOUND_NAMES[m.sound()] : "")},
           {"Helper", helper ? (m.helperBehind() ? "Older than Lights. Update it" : "Installed") : "Calls, SMS, charging. Not installed"},
           {"Updates", m.updatesSummary()}};
         for (int i = 0; i < 6; i++) { float y = 46 + i * 56; int at = i; row(c, i, y, rows[i][0], rows[i][1], i == 5 ? 200 : 270); tap(0, y, 320, y + 56, () -> m.openMenu(at)); }
@@ -858,16 +876,26 @@ public class Main extends Activity {
           note(c, 80, "Tweaks need the helper, because", "they change settings on the Sailfish", "side of the phone.", "", "Press OK to install it.");
           tap(0, 46, 320, H - 44, () -> m.helperPage(TWEAKS));
         } else {
+          int keys = m.keypad();
+          boolean dims = !m.keypadSwitch().isEmpty();
+          option(c, 0, 46, 44, "Keypad light", dims ? Main.KEYPAD_NAMES[keys] : "–");
+          int snd = m.sound();
+          option(c, 1, 90, 44, "Sound out", Main.SOUND_NAMES[snd]);
           String w = m.wifi();
           boolean off = "off".equals(w);
-          option(c, 0, 46, 56, "IPv6 on Wi-Fi", off ? "Off" : "On");
+          option(c, 2, 134, 44, "IPv6 on Wi-Fi", off ? "Off" : "On");
           boolean blue = m.blue();
-          option(c, 1, 102, 56, "Blue light", blue ? "On" : "Off");
-          int snd = m.sound();
-          option(c, 2, 158, 56, "Sound out", Main.SOUND_NAMES[snd]);
+          option(c, 3, 178, 44, "Blue light", blue ? "On" : "Off");
           waits = !w.isEmpty() && !w.equals(m.wifiDone()) || m.blueFile().exists() && !(blue ? "on" : "off").equals(m.blueDone())
-            || m.soundFile().exists() && !Main.SOUND[snd].equals(m.soundDone());
-          if (m.sel == 2) {
+            || dims && m.keypadWaits() || m.soundFile().exists() && !Main.SOUND[snd].equals(m.soundDone());
+          if (m.sel == 0) {
+            if (!dims) note(c, 248, "This needs the newest helper:", "choose Helper in the menu and press", "Update.");
+            else if (m.keypadDone().startsWith("no")) note(c, 248, "This version of Sailfish OS lets the", "keys only be off or full.");
+            else if (keys == 0) note(c, 248, "The keys stay dark.", "", "Left, right: how bright they are.");
+            else note(c, 248, "How bright the keys are when they", "light up. The phone itself only", "knows on and off.", "",
+              "When they light up is up to the phone:", "Settings, Keypad.");
+            postInvalidateDelayed(1000); // follows the phone
+          } else if (m.sel == 1) {
             String now = m.soundNow();
             String goes = now.isEmpty() ? "" : "Sound goes to: " + now;
             if (snd == 2 && m.noBluetooth()) note(c, 248, goes, "",
@@ -876,7 +904,7 @@ public class Main extends Activity {
               "Stuck on the speaker, or on a", "Bluetooth device that is gone?", "Pick where it should go, then set", "it back to Auto.");
             postInvalidateDelayed(1000); // follows the phone
           }
-          else if (m.sel == 0) note(c, 248, "Some home routers wake the phone", "every few seconds over IPv6. Off", "saves battery then: on one phone", "standby went from 3.5 to 5 days.",
+          else if (m.sel == 2) note(c, 248, "Some home routers wake the phone", "every few seconds over IPv6. Off", "saves battery then: on one phone", "standby went from 3.5 to 5 days.",
             "Wi-Fi still works, over IPv4.", "Mobile data is not changed.");
           else note(c, 248, "The phone's own blue light for chats.", "The helper turns it off, so it does", "not mix with your colours in Lights.",
             "On: the phone blinks blue as well.", "Blue is still yours to pick for", "any app in Notifications.");

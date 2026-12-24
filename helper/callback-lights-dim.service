@@ -1,0 +1,12 @@
+# Started and stopped by the helper, when a weaker keypad light is chosen in the Lights app.
+[Unit]
+Description=Weaker keypad light for the Lights app
+
+[Service]
+ExecStart=/usr/libexec/callback-lights-keys dim /run/callback-lights-dim
+# However it ended: the light's pin goes back to the phone's own switch.
+ExecStopPost=/bin/sh -c '/usr/libexec/callback-lights-keys dim && echo "GPIO19 func0" > /sys/kernel/debug/pinctrl/10005000.pinctrl-pinctrl_mtk_v2/pinmux-select'
+Restart=on-failure
+RestartSec=5
+# These two mean that it cannot be done here.
+RestartPreventExitStatus=1 2

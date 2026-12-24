@@ -39,6 +39,47 @@ blue() {
     tell blue $want
 }
 
+# How bright the light behind the number keys is, as chosen on the Tweaks page: "off", a percentage or "full", and a
+# number that is new each time. The phone itself only knows on and off: off is its own switch (Settings, Keypad), the
+# rest is done by a small program (callback-lights-keys dim) while the light is on. When it is lit stays up to the phone.
+KEYPAD=/system/osso/dsm/keypadbacklight/enabled
+KEPT=/var/lib/callback-lights/keypad-light # the percentage once more, where it can be read before /home is unlocked
+MCE="dbus-send --system --print-reply --dest=com.nokia.mce /com/nokia/mce/request com.nokia.mce.request"
+keypad() {
+  kept=$(head -c 2 $KEPT 2> /dev/null)
+  if [ ! -e /home/.appsupport ]; then
+    # The first password after a restart: /home is still locked. As bright as before, and once more when it is open.
+    case "$kept" in [1-9]|[1-9][0-9])
+      systemctl -q is-active callback-lights-dim || { /usr/libexec/callback-lights-keys dim && echo $kept >| /run/callback-lights-dim && systemctl start callback-lights-dim; } ;;
+    esac
+    return 1
+  fi
+  said=$(saved keypad-light | tr -dc 'a-z0-9 ' | head -c 40); level=${said%% *}
+  # Chosen just now, or only read again after a restart? The phone's own switch may have been changed since.
+  new=; [ "$said" != "$(cat "$D/keypad-light" 2> /dev/null)" ] && new=" show $(cut -d. -f1 /proc/uptime)"
+  case "$level" in
+    off|full) ;;
+    [1-9]|[1-9][0-9]) /usr/libexec/callback-lights-keys dim || { tell keypad-light "no $said"; return 0; } ;;
+    *) systemctl stop callback-lights-dim; rm -f $KEPT; return 0 ;; # nothing chosen
+  esac
+  case "$level$new" in off*|full) dims= ;; *) dims=yes ;; esac
+  # The small program starts before the phone's switch goes on, and stops after it went off: else the keys would be
+  # at full for a moment. Chosen just now, full needs it too: it shows that and ends.
+  [ $dims ] && { echo "${level%full}$new" | sed 's/^ /100 /' >| /run/callback-lights-dim; systemctl start callback-lights-dim; }
+  if [ "$new" ]; then
+    if [ $level = off ]; then to=false; else to=true; fi
+    $MCE.set_config string:$KEYPAD variant:boolean:$to > /dev/null || return
+  fi
+  [ $dims ] || systemctl stop callback-lights-dim
+  case "$level" in
+    off|full) rm -f $KEPT ;;
+    *) [ "$kept" = $level ] || { mkdir -p ${KEPT%/*} && echo $level >| $KEPT; } ;;
+  esac
+  tell keypad-light "$said"
+}
+# The phone's own switch for it, for the Tweaks page.
+keypad_switch() { case "$1" in *true*) tell keypad-switch on ;; *false*) tell keypad-switch off ;; esac; }
+
 # Where sound goes, as chosen on the Tweaks page: "speaker" or "bluetooth" asks the phone to prefer
 # that output, "auto" (or nothing) lets the phone decide again. For when sound gets stuck.
 R="busctl --system call org.nemomobile.Route.Manager /org/nemomobile/Route/Manager org.nemomobile.Route.Manager"
@@ -227,10 +268,12 @@ saved() { head -c 20000 "$A/$1" 2> /dev/null; }
 watch() {
   bell= pipe= isold= showlast=start
   rm -f $BELL; mkfifo -m 600 $BELL && exec 3<> $BELL && pipe=yes
-  last= asked= bluelast= soundlast=start frontlast=start
+  last= asked= bluelast= soundlast=start frontlast=start keypadlast=start
   shown= home= asks= start1= start2= start3=
+  [ -e /home/.appsupport ] || keypad
   # Early after a restart the battery reads -1 for a while: wait for it, a minute at most.
   i=0; while [ "$(cat $B/capacity)" -lt 0 ] 2> /dev/null && [ $i -lt 20 ]; do sleep 3; i=$((i + 1)); done
+  keypad_switch "$($MCE.get_config string:$KEYPAD | tail -n 1)"
   # Started unplugged (after a restart, say): counts from now.
   plugged=$(charging)
   [ -e $U ] || [ $plugged = yes ] || unplugged
@@ -250,6 +293,8 @@ watch() {
     [ "$b" != "$bluelast" ] && { bluelast=$b; [ -n "$b" ] && blue; }
     o=$(saved sound)
     [ "$o" != "$soundlast" ] && { soundlast=$o; [ -n "$o" ] && sound || route; }
+    k=$(saved keypad-light)
+    [ "$k" != "$keypadlast" ] && keypad && keypadlast=$k
     f=$(saved front)
     if [ "$f" != "$frontlast" ] || { [ -d "$D" ] && [ ! -e "$D/front" ]; }; then front && frontlast=$f; fi
     w=$(saved show)
@@ -273,6 +318,9 @@ parse() {
       *member=req_led_pattern_deactivate*) what=off ;;
       *interface=org.ofono.MessageManager*member=IncomingMessage*) what=; want=sender; tell sms "$(date +%s)" ;;
       *interface=org.ofono.VoiceCallManager*member=CallAdded*) what=; want=caller; tell caller "" ;;
+      # The phone's own switch for the keypad light: its name comes first, then the value.
+      *member=config_change_ind*) what=keypad ;;
+      variant*boolean*) [ "$what" = keypad ] && keypad_switch "$line"; what= ;;
       # Wi-Fi joined or lost: a new network gets the IPv6 setting too.
       *interface=net.connman.Manager*member=PropertyChanged*) what=; kick ;;
       # Sound moved to another output: the Tweaks page shows where.
@@ -295,6 +343,7 @@ parse() {
         case "$what" in
           '') ;;
           routed) rname=$v; continue ;;
+          keypad) continue ;;
           # The phone keeps this pattern on for as long as a missed call has not been looked at.
           on|off) [ "$v" = PatternCommunicationCall ] && tell missed $what ;;
           charger) tell charger "$v"; [ "$v" = off ] && unplugged ;;
@@ -312,7 +361,7 @@ parse() {
 watch &
 S="type='signal',interface='com.nokia.mce.signal',member="
 R="type='method_call',interface='com.nokia.mce.request',member="
-dbus-monitor --system "${R}'req_led_pattern_activate'" "${R}'req_led_pattern_deactivate'" "${S}'sig_call_state_ind'" "${S}'charger_state_ind'" "${S}'battery_status_ind'" "${S}'tklock_mode_ind'" \
+dbus-monitor --system "${R}'req_led_pattern_activate'" "${R}'req_led_pattern_deactivate'" "${S}'sig_call_state_ind'" "${S}'charger_state_ind'" "${S}'battery_status_ind'" "${S}'tklock_mode_ind'" "${S}'config_change_ind',arg0='$KEYPAD'" \
   "type='signal',interface='org.ofono.MessageManager',member='IncomingMessage'" \
   "type='signal',interface='org.ofono.VoiceCallManager',member='CallAdded'" \
   "type='signal',interface='net.connman.Manager',member='PropertyChanged'" \

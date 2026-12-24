@@ -6,7 +6,7 @@ Choose what the five lights on your Commodore Callback 8020 do: which colours, h
 
 <img src="docs/list.png" width="240" alt="The list: WhatsApp with its colour, and Alex and Mia under it with their own"> <img src="docs/edit.png" width="240" alt="Settings for WhatsApp: five colours, on or off, mode, time, speed, brightness and Add a person">
 
-<img src="docs/menu.png" width="240" alt="The menu: Notifications, Front screen, Battery, Tweaks, Helper and Updates, with the version next to Updates"> <img src="docs/battery.png" width="240" alt="Battery: 30 %, charging 1.7 W, battery 34 °C"> <img src="docs/tweaks.png" width="240" alt="Tweaks: IPv6 on Wi-Fi, Blue light and Sound out, with a short explanation">
+<img src="docs/menu.png" width="240" alt="The menu: Front screen, Notifications, Tweaks, Battery, Helper and Updates, with the version next to Updates"> <img src="docs/battery.png" width="240" alt="Battery: 30 %, charging 1.7 W, battery 34 °C"> <img src="docs/tweaks.png" width="240" alt="Tweaks: Keypad light, Sound out, IPv6 on Wi-Fi and Blue light, with a short explanation">
 
 ## You do not need root
 
@@ -25,7 +25,7 @@ Only an optional extra, the *helper*, runs with root rights. It is one more file
 | Turns off the phone's own blue light for chat messages (can be turned back on) | – | ✅ |
 | Front screen: clock, music, weather, messages and calls in retro dots | – | ✅ |
 | Battery: how long it lasts, what uses it, temperature | level and draw only | ✅ |
-| Tweaks: IPv6 off on Wi-Fi, phone's blue light, sound out (speaker or Bluetooth) | – | ✅ |
+| Tweaks: brightness of the keypad light, sound out (speaker or Bluetooth), IPv6 off on Wi-Fi, phone's blue light | – | ✅ |
 | **Runs with root rights** | **No** | **Yes** |
 
 Without the helper those six rows simply don't appear in Notifications, and the phone's own lights for them keep working as before.
@@ -41,7 +41,7 @@ Without the helper those six rows simply don't appear in Notifications, and the 
 - Quiet hours
 - Front screen, with the helper: clock, music, weather, messages and calls in retro dots on the outer screen (see [Front screen](#front-screen))
 - Battery: level, draw, charging power and temperature; with the helper also how long it lasts and what wakes the phone
-- Tweaks, with the helper: turn IPv6 off on Wi-Fi (see [Battery](#battery)), bring back the phone's own blue light, or send sound to the speaker or Bluetooth when it gets stuck (see [Sound out](#sound-out))
+- Tweaks, with the helper: make the keypad light weaker (see [Keypad light](#keypad-light)), send sound to the speaker or Bluetooth when it gets stuck (see [Sound out](#sound-out)), turn IPv6 off on Wi-Fi (see [Battery](#battery)), or bring back the phone's own blue light
 - Updates: off unless you turn it on; then it tells you when a new version is out
 - Works entirely from the keypad
 
@@ -70,7 +70,7 @@ There are two files. Most people need only the first.
 
 1. Download `lights.apk` from [Releases](../../releases/latest) and put it on the phone, for example in Downloads over USB.
 2. Open it on the phone and install it. If the phone refuses, look for **Untrusted software** in Settings and allow it.
-3. Open **Lights**. It starts with **Notifications**, **Front screen**, **Battery**, **Tweaks**, **Helper** and **Updates**, and shows its version next to Updates. Open **Notifications** and press OK. Choose **Lights** in the list, turn access on and choose **Allow**.
+3. Open **Lights**. It starts with **Front screen**, **Notifications**, **Tweaks**, **Battery**, **Helper** and **Updates**, and shows its version next to Updates. Open **Notifications** and press OK. Choose **Lights** in the list, turn access on and choose **Allow**.
 4. Pick an app, pick its colours, and try them with **Test**.
 
 **For one person:** open the app in the list (or Calls, Missed call or SMS, with the helper), choose **Add a person**, allow contacts and pick who it is. Type the name on the keypad to search, as in an old text message (6 is M, 6 twice is N), or use left and right to jump from letter to letter. They start with the lights of that row, and then you change the colours. Everyone else keeps the usual ones. Groups, and people who are not in your contacts, are offered once they have written to you.
@@ -135,6 +135,7 @@ Remove **Lights helper** from the phone's app grid, like any other app. The phon
 - switches off seven of the phone's own light patterns (incoming call, missed call, SMS, chat message, charging, battery full, battery low), so the two don't fight over the lights
 - only if you choose it on the Tweaks page: turns IPv6 off for your Wi-Fi networks. Removing the helper turns it back on for the networks in range
 - only if you choose it on the Tweaks page: turns the phone's own blue light for chats back on, or asks the phone to prefer the speaker or Bluetooth for sound. Removing the helper lets the phone decide again
+- only if you choose it on the Tweaks page: turns the phone's own **Keypad backlight** setting on or off, and runs a small program that makes that light weaker while it is on. The brightness is kept in `/var/lib/callback-lights` too, so that it is right already where you type the first password after a restart. Removing the helper stops the program, and the light is at full again
 
 ## Front screen
 
@@ -180,6 +181,14 @@ Sometimes sound stays on the phone speaker after headphones or a car radio conne
 - **Bluetooth**: sound goes to the connected Bluetooth device
 
 The page shows where sound goes right now, and says so when Bluetooth is chosen but the phone has no Bluetooth device ready for sound. Set it back to **Auto** once sound is where it should be, or Speaker stays on even when you connect headphones. It needs the helper, which asks the phone's own sound manager (ohmd) to prefer that output. Tested with Bluetooth headphones; not yet with a car radio or during calls.
+
+## Keypad light
+
+The phone can only switch the light behind the keys on or off, and in a dark room that can be too bright. **Tweaks**, **Keypad light** sets how bright it is: **Off**, **2 %**, **5 %**, **10 %**, **25 %**, **50 %** or **Full**. When you pick one, the keys light up for a few seconds so that you can see it. It needs the helper.
+
+When they light up is still up to the phone: **Settings**, **Keypad**. **Off** here is the same as turning **Keypad backlight** off there, and any other choice turns it on.
+
+There is no real dimmer in the phone. The helper switches the light off and on again 400 times a second, too fast to see, so 10 % means that it is lit for a tenth of the time. That takes 4 to 12 % of one of the phone's eight processor cores, and only while the keys are lit; the rest of the time the program sleeps. If a later version of Sailfish OS no longer allows this, Lights says so and the light is on or off, as before.
 
 ## Battery
 

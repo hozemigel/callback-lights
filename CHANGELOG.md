@@ -4,6 +4,16 @@ What changed in Lights, newest first. The website shows the same text: https://h
 
 To update with the helper, install the new `lights-helper.rpm`: since 1.9.4 it carries the app too. Without the helper, install the new `lights.apk`. Your settings stay.
 
+## 2.0.7 (2026-12-24): The keypad light can be dimmed
+
+### New
+- **Keypad light** on the **Tweaks** page (needs the helper) sets how bright the light behind the keys is: Off, 2 %, 5 %, 10 %, 25 %, 50 % or Full. The phone itself can only switch it on or off. When you pick one, the keys light up for a few seconds to show it.
+- When the keys light up is still up to the phone: **Settings**, **Keypad**. Nothing changes until you pick a brightness.
+
+### Changed
+- **New order in the menu**: Front screen, Notifications, Tweaks, Battery, Helper, Updates.
+- The **Tweaks** page starts with the keypad light, then come sound, IPv6 and the blue light.
+
 ## 2.0.6 (2026-12-24): The next alarm before the weather
 
 ### Changed

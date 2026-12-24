@@ -26,7 +26,7 @@ sed "s/@VERSION@/%{ver}/; s,@FRONT@,$F," %{src}/callback-lights > %{buildroot}/u
 chmod 755 %{buildroot}/usr/libexec/callback-lights
 install -Dm644 %{src}/callback-lights.service %{buildroot}/usr/lib/systemd/system/callback-lights.service
 install -Dm755 %{keys} %{buildroot}/usr/libexec/callback-lights-keys
-for u in keys cable; do install -Dm644 %{src}/callback-lights-$u.service %{buildroot}/usr/lib/systemd/system/callback-lights-$u.service; done
+for u in keys cable dim; do install -Dm644 %{src}/callback-lights-$u.service %{buildroot}/usr/lib/systemd/system/callback-lights-$u.service; done
 install -Dm644 %{src}/lights-helper.desktop %{buildroot}/usr/share/applications/lights-helper.desktop
 install -Dm644 %{apk} %{buildroot}/usr/share/callback-lights/lights.apk
 for s in 86 108 128 172; do install -Dm644 %{src}/icons/$s.png %{buildroot}/usr/share/icons/hicolor/${s}x$s/apps/lights-helper-gear.png; done
@@ -44,7 +44,7 @@ rm -f /etc/systemd/system/multi-user.target.wants/callback-lights-wifi.path
 systemctl daemon-reload || :
 systemctl enable callback-lights || :
 systemctl restart callback-lights || :
-systemctl try-restart callback-lights-keys callback-lights-cable || :
+systemctl try-restart callback-lights-keys callback-lights-cable callback-lights-dim || :
 %patterns false
 # The app that came along goes into Android, unless the same or a newer one is there already.
 # Without a running Android it is skipped: Lights then offers the app on its own.
@@ -62,6 +62,7 @@ fi
 %preun
 if [ "$1" = 0 ]; then
   systemctl disable --now callback-lights || :
+  systemctl stop callback-lights-dim || :
   /bin/sh /usr/libexec/callback-lights wifi on || :
   /bin/sh /usr/libexec/callback-lights sound-auto || :
   rm -f /home/.appsupport/instance/defaultuser/data/data/app.callback.lights/files/events/helper
@@ -79,6 +80,8 @@ if [ "$(echo /usr/share/callback-lights/front-*)" = "/usr/share/callback-lights/
     case "$(dconf read $K)" in *callback-lights/front-*) if [ -n "$B" ]; then dconf write $K "$B"; else dconf reset $K; fi ;; esac
     dconf reset -f /apps/lights-cover/' || :
 fi
+# Nor a weaker keypad light, if the helper put back is from before it.
+[ -e /usr/lib/systemd/system/callback-lights-dim.service ] || { systemctl stop callback-lights-dim 2> /dev/null; rm -rf /var/lib/callback-lights; } || :
 systemctl daemon-reload || :
 
 %files
@@ -90,5 +93,6 @@ systemctl daemon-reload || :
 /usr/lib/systemd/system/callback-lights.service
 /usr/lib/systemd/system/callback-lights-keys.service
 /usr/lib/systemd/system/callback-lights-cable.service
+/usr/lib/systemd/system/callback-lights-dim.service
 /usr/share/applications/lights-helper.desktop
 /usr/share/icons/hicolor/*/apps/lights-helper-gear.png
