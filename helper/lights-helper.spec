@@ -46,6 +46,13 @@ systemctl enable callback-lights || :
 systemctl restart callback-lights || :
 systemctl try-restart callback-lights-keys callback-lights-cable callback-lights-dim || :
 %patterns false
+# USB-C headphones and audio interfaces: the phone's sound system can use them, but is not told to look.
+# PulseAudio reads this when it starts, so it is restarted. Marked, so that removing the helper takes back only what it added.
+P=/etc/pulse/arm_droid_card_custom.pa
+if [ -f $P ] && ! grep -q usb_devices= $P; then
+  sed -i 's/^load-module module-droid-card /&usb_devices=true /' $P && grep -q usb_devices=true $P && : > /var/lib/callback-lights-usb || :
+  runuser -u defaultuser -- env XDG_RUNTIME_DIR=/run/user/100000 systemctl --user try-restart pulseaudio || :
+fi
 # The app that came along goes into Android, unless the same or a newer one is there already.
 # Without a running Android it is skipped: Lights then offers the app on its own.
 A=/home/.appsupport/instance/defaultuser/data/local/tmp
@@ -65,6 +72,9 @@ if [ "$1" = 0 ]; then
   systemctl stop callback-lights-dim || :
   /bin/sh /usr/libexec/callback-lights wifi on || :
   /bin/sh /usr/libexec/callback-lights sound-auto || :
+  if [ -e /var/lib/callback-lights-usb ]; then sed -i 's/ usb_devices=true//' /etc/pulse/arm_droid_card_custom.pa; rm -f /var/lib/callback-lights-usb
+    runuser -u defaultuser -- env XDG_RUNTIME_DIR=/run/user/100000 systemctl --user try-restart pulseaudio || :
+  fi
   rm -f /home/.appsupport/instance/defaultuser/data/data/app.callback.lights/files/events/helper
   %patterns true
 fi
