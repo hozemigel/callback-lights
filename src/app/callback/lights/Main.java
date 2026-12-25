@@ -951,7 +951,7 @@ public class Main extends Activity {
         title = "Helper";
         String hv = m.helperVersion(); boolean behind = m.helperBehind();
         if (behind) { right = "Update"; postInvalidateDelayed(1000); } // notices when it is done
-        note(c, 80, "The helper" + (hv.contains(".") ? " " + hv : "") + " is installed.", "", "Calls, Missed call, SMS, Charging,", "Battery full and Battery low are", "at the top of Notifications.", "", "The phone's own blue light is " + (m.blue() ? "on." : "off."), m.blue() ? "" : "Want it back? Tweaks, Blue light.", "",
+        note(c, 80, "The helper" + (hv.contains(".") ? " " + hv : "") + " is installed.", "", "Calls, Missed call, SMS, Charging,", "Battery full and Battery low are", "at the top of Notifications.", "", "USB-C audio is on.", "", "The phone's own blue light is " + (m.blue() ? "on." : "off."), m.blue() ? "" : "Want it back? Tweaks, Blue light.", "",
           behind ? "It is older than Lights. Press Update," : "New versions: see Updates in the", behind ? "then tap the file to install it." : "menu. One file updates both.");
         tap(0, 46, 320, H - 44, m::ok);
       } else if (m.screen == HELPER) {
@@ -960,7 +960,7 @@ public class Main extends Activity {
         if (m.fetched) note(c, 70, "The white page stays empty. That is", "normal: close it, the file is on the", "phone in a moment.", "",
           "1. Open Files, then Downloads.", "2. Tap lights-helper.rpm and install", "    it. If there are more, any will do.", "3. Come back here.", "",
           "If the phone refuses, allow", "Untrusted software in Settings.", "Download gets the file once more.");
-        else note(c, 70, "The helper adds calls, SMS and", "charging, runs as root, and turns off", "the blue light (back on in Tweaks).", "",
+        else note(c, 70, "The helper adds calls, SMS, charging", "and USB-C audio. Runs as root, turns", "off the blue light (back on in Tweaks).", "",
           "1. Press Download. A white browser", "    page opens and stays empty: that is", "    normal, the file is downloading.",
           "2. Open Files, then Downloads, and", "    tap lights-helper.rpm.", "3. Install it and come back here.", "",
           "Needs internet and Untrusted", "software allowed in Settings. Front", "screen, Battery, Tweaks need it too.");
