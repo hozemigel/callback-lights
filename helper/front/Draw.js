@@ -11,7 +11,10 @@ var THEMES = {
     classic:    { white: "#ffffff", grey: "#a8a8a8", low: "#ff5040", warm: "#ffd8a0", blue: "#5ab9ff", coral: "#ff7a5c", yellow: "#f5c000", green: "#18c418", amber: "#ff9a3c" },
     icecream:   { white: "#fff8f0", grey: "#d8c6e0", low: "#ff6f91", warm: "#ffe0b2", blue: "#a7d8ff", coral: "#ffb7a0", yellow: "#ffe68a", green: "#9be8c4", amber: "#ffcc80" },
     strawberry: { white: "#fff0f4", grey: "#e3b8c8", low: "#ff2d6e", warm: "#ffd9e3", blue: "#ffaec9", coral: "#ff85a2", yellow: "#fff2b8", green: "#8fd4a0", amber: "#f4a261" },
-    aquamarine: { white: "#eafffa", grey: "#8fd9cf", low: "#ff6f61", warm: "#c8fff0", blue: "#22d3c4", coral: "#4dd0c7", yellow: "#b2fff0", green: "#1fcf9e", amber: "#5fe0c0" },
+    // low (missed call) softened from a flat web red to the same coral the rest of this theme's
+    // pastel wash sits at, so it still reads as the one alert but no longer looks parachuted in
+    // from an unrelated, louder palette
+    aquamarine: { white: "#eafffa", grey: "#8fd9cf", low: "#f0766a", warm: "#c8fff0", blue: "#22d3c4", coral: "#4dd0c7", yellow: "#b2fff0", green: "#1fcf9e", amber: "#5fe0c0" },
     bubblegum:  { white: "#fff0ff", grey: "#d9a8e0", low: "#ff2e9b", warm: "#ffd6f5", blue: "#c084fc", coral: "#ff6ec7", yellow: "#ffe066", green: "#a1f0c4", amber: "#ff8fd0" },
     tangerine:  { white: "#fff6e8", grey: "#ffcc99", low: "#ff3b1f", warm: "#ffe0b3", blue: "#ff914d", coral: "#ff7a3d", yellow: "#ffcf3f", green: "#d9f23d", amber: "#ff8c3d" },
     // Edgier, bolder looks: a skate deck and a nu-metal poster.
@@ -72,14 +75,17 @@ function setTheme(name, accent) {
 }
 // The current palette, read fresh (unlike destructuring the exports once, which only sees classic)
 function colors() { return { WHITE: WHITE, GREY: GREY, LOW: LOW, WARM: WARM, BLUE: BLUE, CORAL: CORAL, YELLOW: YELLOW, GREEN: GREEN, AMBER: AMBER } }
+// The shortest way round the colour wheel from one hue to another, t of the way there (0..1)
+function nearHue(a, b, t) { var d = ((b - a + 1.5) % 1 + 1) % 1 - 0.5; return ((a + d * t) % 1 + 1) % 1 }
 // A message's own app, WhatsApp green and the rest: in Classic exactly as it always was, so an app is
-// known at a glance. Elsewhere its hue stays (still its own colour, next to another app's) but how light
-// and how strong it is now matches this theme, so it sits with the rest of the board instead of fighting
-// it. Ambience is truly one colour throughout, so there even the hue gives way to the ambience's own.
+// known at a glance. Elsewhere it is pulled halfway toward this theme's own hue (still its own colour
+// next to another app's, but a neighbour of the theme now, not a stranger to it), and made exactly as
+// light and as strong as the theme itself. Ambience is truly one colour throughout, so there the hue
+// gives way entirely to the ambience's own.
 function brand(hex) {
     if (THEME === "classic" || !hex) return hex
     var hsl = rgbToHsl.apply(null, hexToRgb(hex)), g = rgbToHsl.apply(null, hexToRgb(GREEN))
-    return shade(THEME === "ambience" ? g[0] : hsl[0], g[1], g[2])
+    return shade(THEME === "ambience" ? g[0] : nearHue(hsl[0], g[0], 0.5), g[1], g[2])
 }
 var DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 
