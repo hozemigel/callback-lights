@@ -226,6 +226,26 @@ cable() {
   done
 }
 
+# ---- USB-C audio: pause when it is pulled out ----
+# The phone moves the sound to its speaker then and plays on. Players are paused instead, as when a
+# Bluetooth headset drops.
+pause() {
+  # Not while the sound goes to a Bluetooth device: what was pulled out was not in use.
+  case "$($R ActiveRoutes 2> /dev/null | cut -d'"' -f2)" in bluetooth*) return ;; esac
+  for p in $(user busctl --user list --no-legend | awk '$1 ~ /^org\.mpris\.MediaPlayer2\./ { print $1 }'); do
+    user busctl --user --timeout=2 call "$p" /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player Pause > /dev/null &
+  done
+  wait
+}
+# One line from udevadm for each change: a sound card on USB that goes away is what counts.
+unplugs() {
+  while read -r l; do
+    # The card itself, not its parts (card1/controlC1).
+    case $l in *" remove "*/usb*/sound/card[0-9]" (sound)"|*" remove "*/usb*/sound/card[0-9][0-9]" (sound)") pause ;; esac
+  done
+}
+usb() { udevadm monitor --udev --subsystem-match=sound | unplugs; }
+
 # Asks the loop below to apply it again.
 kick() { [ -e /run/callback-lights-wifi ] || : > /run/callback-lights-wifi; }
 
@@ -370,8 +390,10 @@ parse() {
 [ "$1" = parse ] && { parse; exit; }
 [ "$1" = wifi ] && { wifi "$2"; exit; }
 [ "$1" = cable ] && { cable; exit; }
+[ "$1" = unplugs ] && { unplugs; exit; } # for trying it: udevadm lines on stdin
 [ "$1" = sound-auto ] && { $R Prefer suu speaker 1 0; $R Prefer suu bluetootha2dp 145 0; exit 0; } > /dev/null 2>&1
 watch &
+usb &
 S="type='signal',interface='com.nokia.mce.signal',member="
 R="type='method_call',interface='com.nokia.mce.request',member="
 dbus-monitor --system "${R}'req_led_pattern_activate'" "${R}'req_led_pattern_deactivate'" "${S}'sig_call_state_ind'" "${S}'charger_state_ind'" "${S}'battery_status_ind'" "${S}'tklock_mode_ind'" "${S}'config_change_ind',arg0='$KEYPAD'" \
