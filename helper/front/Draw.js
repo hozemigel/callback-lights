@@ -11,7 +11,7 @@ var THEMES = {
     classic:    { white: "#ffffff", grey: "#a8a8a8", low: "#ff5040", warm: "#ffd8a0", blue: "#5ab9ff", coral: "#ff7a5c", yellow: "#f5c000", green: "#18c418", amber: "#ff9a3c" },
     icecream:   { white: "#fff8f0", grey: "#d8c6e0", low: "#ff6f91", warm: "#ffe0b2", blue: "#a7d8ff", coral: "#ffb7a0", yellow: "#ffe68a", green: "#9be8c4", amber: "#ffcc80" },
     strawberry: { white: "#fff0f4", grey: "#e3b8c8", low: "#ff2d6e", warm: "#ffd9e3", blue: "#ffaec9", coral: "#ff85a2", yellow: "#fff2b8", green: "#8fd4a0", amber: "#f4a261" },
-    // low (missed call) softened from a flat web red to the same coral the rest of this theme's
+    // low softened from a flat web red to the same coral the rest of this theme's
     // pastel wash sits at, so it still reads as the one alert but no longer looks parachuted in
     // from an unrelated, louder palette
     aquamarine: { white: "#eafffa", grey: "#8fd9cf", low: "#f0766a", warm: "#c8fff0", blue: "#22d3c4", coral: "#4dd0c7", yellow: "#b2fff0", green: "#1fcf9e", amber: "#5fe0c0" },
@@ -78,14 +78,19 @@ function colors() { return { WHITE: WHITE, GREY: GREY, LOW: LOW, WARM: WARM, BLU
 // The shortest way round the colour wheel from one hue to another, t of the way there (0..1)
 function nearHue(a, b, t) { var d = ((b - a + 1.5) % 1 + 1) % 1 - 0.5; return ((a + d * t) % 1 + 1) % 1 }
 // A message's own app, WhatsApp green and the rest: in Classic exactly as it always was, so an app is
-// known at a glance. Elsewhere it is pulled halfway toward this theme's own hue (still its own colour
-// next to another app's, but a neighbour of the theme now, not a stranger to it), and made exactly as
-// light and as strong as the theme itself. Ambience is truly one colour throughout, so there the hue
-// gives way entirely to the ambience's own.
+// known at a glance. Elsewhere it takes the theme's main colour with only a slight lean to the app's
+// own, so it sits with the call icons. Nu-Metal keeps the app's hue; Ambience is one colour.
 function brand(hex) {
     if (THEME === "classic" || !hex) return hex
     var hsl = rgbToHsl.apply(null, hexToRgb(hex)), g = rgbToHsl.apply(null, hexToRgb(GREEN))
-    return shade(THEME === "ambience" ? g[0] : nearHue(hsl[0], g[0], 0.5), g[1], g[2])
+    if (THEME === "numetal") return shade(hsl[0], g[1], g[2])
+    var m = rgbToHsl.apply(null, hexToRgb(BLUE))   // the theme's main colour, only leaning to the app's
+    return shade(THEME === "ambience" ? m[0] : nearHue(m[0], hsl[0], 0.06), m[1], m[2])
+}
+// A call's handset: the theme's main colour, the cross says it was missed
+function handset(kind) {
+    if (THEME === "classic" || THEME === "numetal") return kind === "call" ? GREEN : LOW
+    return BLUE
 }
 var DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 
@@ -618,7 +623,7 @@ function news(ctx, kind, time, lines, from, many, tint, blink, app) {
             }
     } else if (kind === "message") picture(ctx, BUBBLE, x, top, tint)
     else {
-        picture(ctx, HANDSET, x, top, kind === "call" ? GREEN : LOW)
+        picture(ctx, HANDSET, x, top, handset(kind))
         if (kind === "missed") picture(ctx, CROSS, x, top, WHITE)
         else if (blink) picture(ctx, WAVES, x, top, WHITE)
     }
