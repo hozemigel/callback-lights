@@ -951,7 +951,7 @@ public class Main extends Activity {
         title = "Helper";
         String hv = m.helperVersion(); boolean behind = m.helperBehind();
         if (behind) { right = "Update"; postInvalidateDelayed(1000); } // notices when it is done
-        note(c, 80, "The helper" + (hv.contains(".") ? " " + hv : "") + " is installed.", "", "Calls, Missed call, SMS, Charging,", "Battery full and Battery low are", "at the top of Notifications.", "", "USB-C audio is on.", "", "The phone's own blue light is " + (m.blue() ? "on." : "off."), m.blue() ? "" : "Want it back? Tweaks, Blue light.", "",
+        note(c, 80, "The helper" + (hv.contains(".") ? " " + hv : "") + " is installed.", "", "Calls, Missed call, SMS, Charging,", "Battery full and Battery low are", "at the top of Notifications.", "", "USB-C audio is enabled.", "", "The phone's own blue light is " + (m.blue() ? "on." : "off."), m.blue() ? "" : "Want it back? Tweaks, Blue light.", "",
           behind ? "It is older than Lights. Press Update," : "New versions: see Updates in the", behind ? "then tap the file to install it." : "menu. One file updates both.");
         tap(0, 46, 320, H - 44, m::ok);
       } else if (m.screen == HELPER) {
