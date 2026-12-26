@@ -2,7 +2,114 @@
 
 // Shared drawing for the front screen. Everything sits on whole pixels of the 128 x 160 panel.
 
-var WHITE = "#ffffff", GREY = "#a8a8a8", LOW = "#ff5040", WARM = "#ffd8a0", BLUE = "#5ab9ff", CORAL = "#ff7a5c", YELLOW = "#f5c000", GREEN = "#18c418"
+// ---------- theme: every coloured element on the board follows one of these ----------
+// Classic is today's fixed colours; Ambience takes shades of the phone's own ambience colour
+// (monochrome: the same hue throughout, only how light each role is differs); the rest are bold,
+// fixed Y2K-ish looks. "white" is the colour of the text: in the themes it is a light, strongly
+// saturated shade of the theme's own, as the panel washes pale colours out. Classic and Nu-Metal keep theirs.
+var THEMES = {
+    classic:    { white: "#ffffff", grey: "#a8a8a8", low: "#ff5040", warm: "#ffd8a0", blue: "#5ab9ff", coral: "#ff7a5c", yellow: "#f5c000", green: "#18c418", amber: "#ff9a3c" },
+    icecream:   { white: "#fff8f0", grey: "#d8c6e0", low: "#ff6f91", warm: "#ffe0b2", blue: "#a7d8ff", coral: "#ffb7a0", yellow: "#ffe68a", green: "#9be8c4", amber: "#ffcc80", date: "#ffb7a0", pct: "#9be8c4", head: "#ffe68a", name: "#ffcc80" },
+    strawberry: { white: "#fff0f4", grey: "#e3b8c8", low: "#ff2d6e", warm: "#ffd9e3", blue: "#ffaec9", coral: "#ff85a2", yellow: "#fff2b8", green: "#8fd4a0", amber: "#f4a261", date: "#ff85a2", pct: "#f4a261", head: "#e3b8c8", name: "#fff2b8" },
+    // no red in the sea: low (warnings) is a 50/50 mix of Classic's low and this theme's own blue
+    aquamarine: { white: "#eafffa", grey: "#8fd9cf", low: "#919282", warm: "#c8fff0", blue: "#22d3c4", coral: "#4dd0c7", yellow: "#b2fff0", green: "#1fcf9e", amber: "#5fe0c0", date: "#b2fff0", pct: "#1fcf9e", head: "#8fd9cf", name: "#4dd0c7" },
+    bubblegum:  { white: "#fff0ff", grey: "#d9a8e0", low: "#ff2e9b", warm: "#ffd6f5", blue: "#c084fc", coral: "#ff6ec7", yellow: "#ffe066", green: "#a1f0c4", amber: "#ff8fd0", date: "#ff6ec7", pct: "#ffe066", head: "#d9a8e0", name: "#a1f0c4" },
+    tangerine:  { white: "#fff6e8", grey: "#ffcc99", low: "#ff3b1f", warm: "#ffe0b3", blue: "#ff914d", coral: "#ff7a3d", yellow: "#ffcf3f", green: "#d9f23d", amber: "#ff8c3d", date: "#ffcf3f", pct: "#d9f23d", head: "#ffcc99", name: "#ffe0b3" },
+    // Edgier, bolder looks: a skate deck and a nu-metal poster.
+    skater:     { white: "#f2ede1", grey: "#8a8a82", low: "#d7263d", warm: "#c2b280", blue: "#e4572e", coral: "#ff6b35", yellow: "#ffb400", green: "#6b8f71", amber: "#c08552", date: "#c2b280", pct: "#ffb400", head: "#6b8f71", name: "#c2b280" },
+    numetal:    { white: "#e6e6e6", grey: "#9a9a9a", low: "#b00020", warm: "#8a8f98", blue: "#c81e3a", coral: "#ff4500", yellow: "#ffcc00", green: "#5a5f52", amber: "#a64b2a" }
+}
+// Hex (#rrggbb, or longer: only the last 6 digits count, so a Qt colour's toString() works too)
+function hexToRgb(hex) { var h = hex.replace("#", ""); if (h.length > 6) h = h.slice(-6); var n = parseInt(h, 16); return [n >> 16 & 255, n >> 8 & 255, n & 255] }
+function rgbToHex(rgb) { return "#" + rgb.map(function(v) { var s = Math.max(0, Math.min(255, Math.round(v))).toString(16); return s.length < 2 ? "0" + s : s }).join("") }
+function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255
+    var max = Math.max(r, g, b), min = Math.min(r, g, b), h = 0, s = 0, l = (max + min) / 2
+    if (max !== min) {
+        var d = max - min
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min)
+        if (max === r) h = (g - b) / d + (g < b ? 6 : 0)
+        else if (max === g) h = (b - r) / d + 2
+        else h = (r - g) / d + 4
+        h /= 6
+    }
+    return [h, s, l]
+}
+function hue2rgb(p, q, t) {
+    if (t < 0) t += 1
+    if (t > 1) t -= 1
+    if (t < 1 / 6) return p + (q - p) * 6 * t
+    if (t < 1 / 2) return q
+    if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6
+    return p
+}
+function hslToRgb(h, s, l) {
+    if (s === 0) return [l * 255, l * 255, l * 255]
+    var q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q
+    return [hue2rgb(p, q, h + 1 / 3) * 255, hue2rgb(p, q, h) * 255, hue2rgb(p, q, h - 1 / 3) * 255]
+}
+function shade(h, s, l) { return rgbToHex(hslToRgb(h, s, l)) }
+// A straight 50/50 mix of two colours' own RGB channels
+function mix(a, b) {
+    var ra = hexToRgb(a), rb = hexToRgb(b)
+    return rgbToHex([(ra[0] + rb[0]) / 2, (ra[1] + rb[1]) / 2, (ra[2] + rb[2]) / 2])
+}
+// Every role the same hue as the phone's ambience colour, each at a lightness of its own, so that
+// it reads against the board's black whatever the ambience's own lightness is
+function monochrome(hex) {
+    var hsl = rgbToHsl.apply(null, hexToRgb(hex)), h = hsl[0], s = Math.max(0.15, Math.min(hsl[1], 0.85))
+    return {
+        white: shade(h, Math.max(s, 0.9), 0.8), warm: shade(h, Math.max(s, 0.8), 0.75), yellow: shade(h, s * 0.7, 0.8),
+        blue: shade(h, Math.max(s, 0.85), 0.64), green: shade(h, s, 0.6), amber: shade(h, Math.max(s, 0.5), 0.58),
+        coral: shade(h, s, 0.55), date: shade(h, s, 0.68), pct: shade(h, s * 0.7, 0.8), head: shade(h, s * 0.35, 0.7), name: shade(h, s * 0.6, 0.85), grey: shade(h, Math.max(s, 0.7), 0.68), low: shade(h, Math.max(s, 0.6), 0.5)
+    }
+}
+var DATE, PCT, HEAD, NAME, WHITE, GREY, LOW, WARM, BLUE, CORAL, YELLOW, GREEN, AMBER, INK
+function applyPalette(p) {
+    DATE = p.date || p.white; PCT = p.pct || p.white; HEAD = p.head || p.white; NAME = p.name || p.white
+    WHITE = p.white; GREY = p.grey; LOW = p.low; WARM = p.warm; BLUE = p.blue; CORAL = p.coral; YELLOW = p.yellow; GREEN = p.green; AMBER = p.amber
+    INK = { "Y": YELLOW, "W": WHITE, "G": GREY, "B": BLUE, "M": WARM, "A": AMBER }
+}
+var THEME = "classic"
+applyPalette(THEMES.classic)
+// name: one of THEMES, or "ambience"; accent: the phone's own ambience colour, only used then
+function vivid(p) {
+    var o = {}
+    for (var k in p) { var c = rgbToHsl.apply(null, hexToRgb(p[k])); o[k] = c[1] < 0.15 || k === "low" ? p[k] : shade(c[0], 1, p === THEMES.tangerine ? Math.min(0.8, Math.max(c[2] + 0.08, 0.66)) : Math.min(c[2], 0.74)) }
+    return o
+}
+// mostly the theme's main colour, kept saturated so that opposite colours don't turn muddy
+function blend(hex) {
+    var c = rgbToHsl.apply(null, hexToRgb(mix(mix(hex, BLUE), BLUE)))   // a quarter its own, three quarters the theme's
+    return shade(c[0], THEME === "skater" ? c[1] : Math.max(c[1], 0.75), c[2])
+}
+function setTheme(name, accent) {
+    THEME = name
+    var p = name === "ambience" ? monochrome(accent || THEMES.classic.blue) : THEMES[name] || THEMES.classic
+    applyPalette(name === "classic" || name === "numetal" || name === "skater" || !THEMES[name] && name !== "ambience" ? p : vivid(p))
+    // the bolt, the alarm, the sun and the lit music key: their own yellow or orange blended with the theme's
+    // main colour, as the icons are, so they lean to the theme without repeating it
+    if (name === "skater" || (name !== "classic" && name !== "numetal" && (THEMES[name] || name === "ambience"))) if (name !== "ambience") { YELLOW = INK.Y = blend(THEMES.classic.yellow); AMBER = INK.A = blend(THEMES.classic.amber) }
+}
+// The current palette, read fresh (unlike destructuring the exports once, which only sees classic)
+function colors() { return { DATE: DATE, PCT: PCT, HEAD: HEAD, NAME: NAME, WHITE: WHITE, GREY: GREY, LOW: LOW, WARM: WARM, BLUE: BLUE, CORAL: CORAL, YELLOW: YELLOW, GREEN: GREEN, AMBER: AMBER } }
+// A message's own app, WhatsApp green and the rest: in Classic exactly as it always was, so an app is
+// known at a glance. Elsewhere it is a straight 50/50 mix of the app's own colour and the theme's
+// main colour (BLUE). Nu-Metal keeps the app's hue; Ambience is one colour.
+function brand(hex) {
+    if (THEME === "classic" || !hex) return hex
+    if (THEME === "numetal") {
+        var hsl = rgbToHsl.apply(null, hexToRgb(hex)), g = rgbToHsl.apply(null, hexToRgb(GREEN))
+        return shade(hsl[0], g[1], g[2])
+    }
+    if (THEME === "ambience") return BLUE
+    return mix(hex, BLUE)
+}
+// A call's handset: green or red as far as the theme allows, and the cross says it was missed
+function handset(kind) {
+    if (THEME === "classic" || THEME === "numetal") return kind === "call" ? GREEN : LOW
+    return brand(kind === "call" ? THEMES.classic.green : THEMES.classic.low)
+}
 var DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 
 function two(n) { return (n < 10 ? "0" : "") + n }
@@ -206,17 +313,16 @@ var CELL = ["##################..","##################..","##..............##.."
             "##..............####","##..............####","##..............##..","##################..","##################.."]
 
 // ---------- alarm ----------
-var AMBER = "#ff9a3c"
 var ALARM = [".##.......##.","###..###..###","##.##...##.##","..#...#...#..",".#....#....#.",".#....#....#.",".#....###..#.",".#.........#.","..#.......#..","...##...##...","..#..###..#.."]
 var RINGS = ["..#...............#..",".#.................#.","#...................#","#...................#","#...................#",".#.................#.","..#...............#.."]
 // Clock on top, when it goes off in the middle, the day (or ALARM while it rings) below
 function alarm(ctx, h, m, below, rings) {
     board(ctx)
-    if (rings) picture(ctx, RINGS, 4, 3, WHITE)
+    if (rings) picture(ctx, RINGS, 4, 3, HEAD)
     picture(ctx, ALARM, 8, 1, AMBER)
     bigClock(ctx, h, m, true, AMBER)
     if (below === "SNOOZE") picture(ctx, SNOOZE, 0, 30, WHITE)
-    else dotsMid(ctx, SMALL, below, 30, WHITE)
+    else dotsMid(ctx, SMALL, below, 30, NAME)
 }
 // The whole width: a wide N, a narrow Z
 var SNOOZE = [".###.#...#..##...##..####.####","#....##..#.#..#.#..#...#..#...",".##..#.#.#.#..#.#..#..#...###.","...#.#..##.#..#.#..#.#....#...","###..#...#..##...##..####.####"]
@@ -346,7 +452,7 @@ function cells(ctx, rows, left, y, size, much) {
                 n = 1
                 while (rows[j].charAt(k + n) === from) n++          // the same beside it: in one piece
                 if (from === ".") continue
-                ctx.fillStyle = edge ? "#000000" : Number(from) <= much ? WHITE : UNLIT
+                ctx.fillStyle = edge ? "#000000" : Number(from) <= much ? HEAD : UNLIT
                 ctx.fillRect(left + k * size - edge, y + j * size - edge, n * size + 2 * edge, size + 2 * edge)
             }
 }
@@ -354,7 +460,7 @@ function cells(ctx, rows, left, y, size, much) {
 function bars(ctx, left, bottom, much) {
     for (var edge = 1; edge >= 0; edge--)
         for (var i = 0; i < 5; i++) {
-            ctx.fillStyle = edge ? "#000000" : i < much ? WHITE : UNLIT
+            ctx.fillStyle = edge ? "#000000" : i < much ? HEAD : UNLIT
             ctx.fillRect(left + i * 5 - edge, bottom - 2 - i * 3 - edge, 3 + 2 * edge, 2 + i * 3 + 2 * edge)
         }
 }
@@ -372,16 +478,16 @@ function signal(ctx, n) {
 function face(ctx, time, level, colon, n) {
     board(ctx)
     if (n) signal(ctx, n)
-    dotsMid(ctx, SMALL, DAYS[time.getDay()].toUpperCase() + " " + time.getDate(), n ? 9 : 5, WHITE)
+    dotsMid(ctx, SMALL, DAYS[time.getDay()].toUpperCase() + " " + time.getDate(), n ? 9 : 5, DATE)
     bigClock(ctx, time.getHours(), time.getMinutes(), colon, BLUE, n ? 3 : 0)
-    if (level >= 0) dotsMid(ctx, SMALL, level + "%", n ? 32 : 30, level <= 15 ? LOW : WHITE)
+    if (level >= 0) dotsMid(ctx, SMALL, level + "%", n ? 32 : 30, level <= 15 ? LOW : PCT)
 }
 
 // ---------- the music page ----------
 // from: the first line shown of a song too long even so
 function music(ctx, time, lines, from, skip) {
     board(ctx)
-    dotsMid(ctx, SMALL, clock(time), 1, WHITE)
+    dotsMid(ctx, SMALL, clock(time), 1, HEAD)
     var back = []
     for (var r = 0; r < 5; r++) back.push(NEXT[r].split("").reverse().join(""))
     picture(ctx, back, 3, 8, skip < 0 ? YELLOW : GREY)
@@ -394,14 +500,13 @@ function music(ctx, time, lines, from, skip) {
     for (var i = 0; i < n; i++) {
         var isBand = i >= show.length, w = word(isBand ? lines.band[i - show.length] : show[i])
         if (i === show.length) y += 4
-        ctx.fillStyle = isBand ? BLUE : WHITE
+        ctx.fillStyle = isBand ? BLUE : NAME
         fine(ctx, w, Math.floor((64 - w.width) / 2), y)
         y += 18
     }
 }
 
 // ---------- weather ----------
-var INK = { "Y": YELLOW, "W": WHITE, "G": GREY, "B": BLUE, "M": WARM, "A": AMBER }
 function ink(ctx, rows, c, r) {
     for (var j = 0; j < rows.length; j++)
         for (var k = 0; k < rows[j].length; k++) {
@@ -468,8 +573,8 @@ function weather(ctx, w, step) {
     skyPicture(ctx, w.code, w.day, step)
     var v = String(Math.abs(w.now)), wd = wide(BIG, v) + 5 + (w.now < 0 ? 5 : 0), x = Math.floor((30 - wd) / 2) + (w.now < 0 ? 0 : 1)
     if (w.now < 0) { picture(ctx, MINUS, x, 18, WHITE); x += 5 }
-    dots(ctx, BIG, v, x, 18, WHITE)
-    picture(ctx, DEGREE, x + wide(BIG, v) + 1, 18, WHITE)
+    dots(ctx, BIG, v, x, 18, DATE)
+    picture(ctx, DEGREE, x + wide(BIG, v) + 1, 18, DATE)
     ctx.fillStyle = "#000000"
     ctx.fillRect(0, 122, 128, 38)
     var name = latin(w.city), lines = word(name).width <= 64 ? [name] : wrap(name, 62)
@@ -518,8 +623,9 @@ function sign(app) {
 }
 // from: the first line shown of a name too long even so
 function news(ctx, kind, time, lines, from, many, tint, blink, app) {
+    tint = brand(tint)
     board(ctx)
-    dotsMid(ctx, SMALL, clock(time), 1, WHITE)
+    dotsMid(ctx, SMALL, clock(time), 1, HEAD)
     var w = kind === "message" ? 14 : 12, x = Math.floor((30 - w - (many ? 2 + wide(BIG, many) : 0)) / 2)
     var show = lines.group.concat(lines.who.slice(from, from + lines.room)), gap = lines.group.length ? 2 : 0
     // The sign is in the middle with one line below it, and two rows of dots higher with each more
@@ -535,16 +641,16 @@ function news(ctx, kind, time, lines, from, many, tint, blink, app) {
             }
     } else if (kind === "message") picture(ctx, BUBBLE, x, top, tint)
     else {
-        picture(ctx, HANDSET, x, top, kind === "call" ? GREEN : LOW)
+        picture(ctx, HANDSET, x, top, handset(kind))
         if (kind === "missed") picture(ctx, CROSS, x, top, WHITE)
         else if (blink) picture(ctx, WAVES, x, top, WHITE)
     }
-    if (many) dots(ctx, BIG, many, x + w + 2, top, WHITE)
+    if (many) dots(ctx, BIG, many, x + w + 2, top, PCT)
     var y = 91 + Math.floor((66 - (show.length * 18 + gap - 8)) / 2)
     for (var i = 0; i < show.length; i++) {
         if (i === lines.group.length) y += gap
         var l = word(show[i])
-        fineOn(ctx, l, Math.floor((64 - l.width) / 2), y, i < lines.group.length ? BLUE : WHITE)
+        fineOn(ctx, l, Math.floor((64 - l.width) / 2), y, i < lines.group.length ? BLUE : NAME)
         y += 18
     }
 }
@@ -573,12 +679,12 @@ function clear(ctx, lines, done) {
         picture(ctx, CLEARED, 1, 25, WHITE)
         return
     }
-    dotsMid(ctx, SMALL, "CLEAR?", 2, WHITE)
+    dotsMid(ctx, SMALL, "CLEAR?", 2, DATE)
     picture(ctx, BIN, 9, 9, LOW)
     var show = lines.group.concat(lines.who), y = show.length > 1 ? 90 : 98
     for (var i = 0; i < show.length; i++, y += 18) {
         var l = word(show[i])
-        fineOn(ctx, l, Math.floor((64 - l.width) / 2), y, i < lines.group.length ? BLUE : WHITE)
+        fineOn(ctx, l, Math.floor((64 - l.width) / 2), y, i < lines.group.length ? BLUE : NAME)
     }
     var yes = word("- YES"), no = word("+ NO")
     fineOn(ctx, yes, 3, 134, LOW)
