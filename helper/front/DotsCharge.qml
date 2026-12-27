@@ -10,6 +10,8 @@ Item {
     property real t
     readonly property bool full: level >= 100
     readonly property bool moving: !full
+    property int theme: 0
+    onThemeChanged: { board.requestPaint(); bolt.requestPaint() }
     onTimeChanged: board.requestPaint()
     onLevelChanged: { board.requestPaint(); bolt.requestPaint() }
     onTChanged: bolt.requestPaint()
@@ -21,9 +23,9 @@ Item {
             var ctx = getContext("2d")
             D.board(ctx)
             if (s.full) D.dots(ctx, D.BIG, "loo", 17, 8, D.WHITE)
-            else if (s.level >= 0) D.dotsMid(ctx, D.BIG, String(s.level), 8, D.WHITE, 23.5)
-            if (s.level >= 0) D.dotsMid(ctx, D.SMALL, "%", 22, D.WHITE, 23.5)
-            D.dotsMid(ctx, D.SMALL, D.clock(s.time), 32, D.WHITE)
+            else if (s.level >= 0) D.dotsMid(ctx, D.BIG, String(s.level), 8, D.PCT, 23.5)
+            if (s.level >= 0) D.dotsMid(ctx, D.SMALL, "%", 22, D.PCT, 23.5)
+            D.dotsMid(ctx, D.SMALL, D.clock(s.time), 32, D.HEAD)
         }
     }
     Canvas {
@@ -35,7 +37,7 @@ Item {
             ctx.clearRect(0, 0, 128, 160)
             for (var r = 0; r < rows; r++) {
                 var up = rows - 1 - r
-                ctx.fillStyle = up < on ? (s.full ? D.YELLOW : D.glow([245, 192, 0], 0.85 * Math.exp(-(up - head) * (up - head) / 5)))
+                ctx.fillStyle = up < on ? (s.full ? D.YELLOW : D.glow(D.hexToRgb(D.YELLOW), 0.85 * Math.exp(-(up - head) * (up - head) / 5)))
                               : up === on && s.t % 1.2 < 0.6 ? D.YELLOW : "#3a3a3a"
                 for (var c = 0; c < D.BOLT[r].length; c++)
                     if (D.BOLT[r].charAt(c) === "#") D.dot(ctx, c + 1, r + 2)

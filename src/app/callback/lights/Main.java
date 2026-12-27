@@ -211,7 +211,7 @@ public class Main extends Activity {
   // ---- front screen: what is chosen here the helper gives to the phone's home screen ----
 
   Front front = new Front();
-  static final int WEATHER = 5; // its row, the last one
+  static final int WEATHER = 6; // its row, the last one
 
   /** A helper before 2.0 knows nothing of it. */
   boolean frontReady() { return Events.helper(this) && !Front.done(this).isEmpty(); }
@@ -225,6 +225,7 @@ public class Main extends Activity {
     else if (i == 2) front.mine = !front.mine;
     else if (i == 3) front.hidden = !front.hidden;
     else if (i == 4) front.dark = !front.dark;
+    else if (i == 5) { int n = Front.THEMES.length, at = Arrays.asList(Front.THEMES).indexOf(front.theme); front.theme = Front.THEMES[((at < 0 ? 0 : at) + d + n) % n]; }
     else if (front.city.isEmpty()) { cities(); return; }
     else front.turn(d);
     keep();
@@ -621,8 +622,15 @@ public class Main extends Activity {
 
     void text(Canvas c, String s, float x, float y, float size, int color, Paint.Align a, float max) {
       p.setTextSize(size); p.setColor(color); p.setTextAlign(a);
-      if (p.measureText(s) > max) { int n = p.breakText(s, true, max - p.measureText("…"), null); s = s.substring(0, n).trim() + "…"; }
-      c.drawText(s, x, y, p);
+      float over = p.measureText(s) - max;
+      if (over <= 0) { c.drawText(s, x, y, p); return; }
+      // Too long: it runs past like a marquee, resting at each end
+      float left = a == Paint.Align.LEFT ? x : a == Paint.Align.CENTER ? x - max / 2 : x - max;
+      long cycle = 2400 + (long) (over * 1000 / 30), at = android.os.SystemClock.uptimeMillis() % cycle;
+      float off = Math.min(over, Math.max(0, at - 1200) * 30 / 1000f);
+      c.save(); c.clipRect(left, y - size, left + max, y + size * .4f);
+      p.setTextAlign(Paint.Align.LEFT); c.drawText(s, left - off, y, p); c.restore();
+      postInvalidateDelayed(40);
     }
 
     void tap(float l, float t, float r, float b, Runnable f) { taps.add(new Object[]{new RectF(l, t, r, b), f}); }
@@ -700,7 +708,9 @@ public class Main extends Activity {
     static final int TEXT = 118;
     final Map<String, Bitmap> pictures = new HashMap<>();
 
+    /** A picture in the chosen theme: Classic's are at the top, the others in a folder each. */
     Bitmap picture(String name) {
+      if (!m.front.theme.equals("classic") && !name.equals("letters")) name = m.front.theme + "/" + name;
       if (!pictures.containsKey(name)) try (java.io.InputStream in = m.getAssets().open("front/" + name + ".png")) { pictures.put(name, BitmapFactory.decodeStream(in)); }
       catch (java.io.IOException e) { pictures.put(name, null); }
       return pictures.get(name);
@@ -719,6 +729,21 @@ public class Main extends Activity {
       p.setAlpha(255);
     }
 
+    /** The theme's blue, as in Draw.js. */
+    int cityColour() {
+      switch (m.front.theme) {
+        case "icecream": return 0xff7ac4ff;
+        case "strawberry": return 0xffff7aa7;
+        case "aquamarine": return 0xff00f5e0;
+        case "bubblegum": return 0xffbd7aff;
+        case "tangerine": return 0xffffaa76;
+        case "skater": return 0xffe4572e;
+        case "numetal": return 0xffc81e3a;
+        case "ambience": return 0xff7c3aed;
+        default: return 0xff5ab9ff;
+      }
+    }
+
     /** The city below the sky, in the front screen's letters: a dot is two pixels wide. */
     void word(Canvas c, String s, float x, float y, float px) {
       StringBuilder o = new StringBuilder();
@@ -729,7 +754,7 @@ public class Main extends Activity {
       s = o.toString();
       while (wide(s) > 64) s = s.substring(0, s.lastIndexOf(' ') > 0 ? s.lastIndexOf(' ') : s.length() - 1);
       Bitmap b = picture("letters");
-      p.setColorFilter(new PorterDuffColorFilter(0xff5ab9ff, PorterDuff.Mode.SRC_IN));
+      p.setColorFilter(new PorterDuffColorFilter(cityColour(), PorterDuff.Mode.SRC_IN));
       int at = (64 - wide(s)) / 2;
       for (char a : s.toCharArray()) {
         int i = LETTERS.indexOf(a);
@@ -778,9 +803,10 @@ public class Main extends Activity {
         String done = Front.done(m), city = Front.name(f.place);
         boolean old = f.on && f.old(m), failed = f.gaveUp(m), on = f.on && !failed;
         waits = Front.file(m).exists() && !done.endsWith(" " + f.id);
+        int themeAt = Math.max(0, Arrays.asList(Front.THEMES).indexOf(f.theme));
         String[][] rows = {{"Front screen", on ? "On" : "Off"}, {"Signal, Wi-Fi", f.plain ? "Hidden" : "Shown"}, {"Apps", f.mine ? "My apps" : "All"}, {"Names", f.hidden ? "Hidden" : "Shown"},
-          {"New message", f.dark ? "Stays dark" : "Lights up"}, {"Weather", city.isEmpty() ? "Off" : city}};
-        for (int i = 0; i < rows.length; i++) option(c, i, 42 + i * 37, 37, rows[i][0], rows[i][1]);
+          {"New message", f.dark ? "Stays dark" : "Lights up"}, {"Theme", Front.THEME_NAMES[themeAt]}, {"Weather", city.isEmpty() ? "Off" : city}};
+        for (int i = 0; i < rows.length; i++) option(c, i, 42 + i * 32, 32, rows[i][0], rows[i][1]);
         String[][] words = {
           old ? new String[]{"Update Sailfish OS first:", "Settings, System, Sailfish", "OS updates. Yours is too old", "to show this. Then turn it", "on here again."}
             : failed ? new String[]{"It turned itself off: the", "phone's home screen had", "trouble with it. Turn it on", "to try once more."}
@@ -791,11 +817,12 @@ public class Main extends Activity {
           {"All: every app shows.", "My apps: only those with", "lights on in Notifications,", "so no news you don't need.", "Calls always show."},
           {"Shown: who wrote.", "Hidden: only the app and", "how many, so nobody", "reads names from your", "closed phone."},
           {"Lights up: the closed phone", "shows it for ten seconds, but", "not in quiet hours.", "Stays dark: you see it when", "you press a volume key."},
+          {"Every colour on it, one look:", "Classic, Ambience (your", "phone's own accent colour,", "in shades) or a bold, fixed", "look. Left, right: choose."},
           f.places.isEmpty() ? new String[]{"Press OK to pick your city.", "The forecast is from", "open-meteo.com, once an", "hour at most.", "Off: nothing is asked."}
             : city.isEmpty() ? new String[]{"Off: nothing is asked.", "Left, right: your cities.", "OK: add or remove one."}
             : new String[]{"Left, right: your cities, or", "Off. OK: add or remove one.", on ? "Close the phone now and" : "Turn on the front screen", on ? "this city shows first." : "above to see it there.", "From open-meteo.com."}};
         String clock = f.plain ? "plain" : "clock";
-        String[] pictures = {clock, clock, f.mine ? "message" : "news", f.hidden ? "hidden" : "message", f.dark ? null : f.hidden ? "hidden" : "message", "weather"};
+        String[] pictures = {clock, clock, f.mine ? "message" : "news", f.hidden ? "hidden" : "message", f.dark ? null : f.hidden ? "hidden" : "message", clock, "weather"};
         int at = Math.min(m.sel, WEATHER);
         preview(c, 274, pictures[at], at == WEATHER ? city : "", on && (at != WEATHER || !city.isEmpty()));
         for (int i = 0; i < words[at].length; i++) text(c, words[at][i], TEXT, 289 + i * 21, 16, GREY, Paint.Align.LEFT, 198);
