@@ -11,6 +11,7 @@ Item {
     property bool lit
     property int level
     property real t
+    property int theme: 0
     property string who
     property string app
     property string tint: D.WHITE
@@ -34,6 +35,7 @@ Item {
     onBlinkChanged: board.requestPaint()
     onLinesChanged: board.requestPaint()
     onFromChanged: board.requestPaint()
+    onThemeChanged: board.requestPaint()
 
     Timer {
         interval: 1000; repeat: true

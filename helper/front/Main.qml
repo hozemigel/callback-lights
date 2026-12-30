@@ -145,7 +145,7 @@ Rectangle {
     ConfigurationValue { id: quiet; key: "/apps/lights-cover/quiet"; defaultValue: "" }                                          // the app's quiet hours: 23-7, or none
     // And in the phone's settings: do not disturb, 24 or 12 hours
     ConfigurationValue { id: disturb; key: "/lipstick/do_not_disturb"; defaultValue: false }
-    ConfigurationValue { id: clock; key: "/sailfish/i18n/lc_timeformat24h"; defaultValue: "24"; onValueChanged: D.setTwelve(value === "12") }
+    ConfigurationValue { id: clock; key: "/sailfish/i18n/lc_timeformat24h"; defaultValue: "24"; onValueChanged: { D.setTwelve(value === "12"); themeRev++ } }
 
     ConfigurationValue { id: except; key: "/apps/lights-cover/except"; defaultValue: "" }                                        // apps that light up then too: packages, @sms, @missed
 
@@ -160,10 +160,70 @@ Rectangle {
     function lights(p) { return (p.person || !all || (quietNow() && excepted(p))) && !hush(p) }
     // Of the page's own words and the days: chosen in the app
     ConfigurationValue { id: language; key: "/apps/lights-cover/language"; defaultValue: ""; onValueChanged: root.speak() }
-    function speak() { D.setLanguage(language.value || "en"); refresh.restart(); pick() }
+    function speak() { D.setLanguage(language.value || "en"); themeRev++; refresh.restart(); pick() }
     // The helper takes this away and waits for it to come back: so it knows that the page is really there
     ConfigurationValue { id: alive; key: "/apps/lights-cover/alive"; onValueChanged: root.here() }
     function here() { if (started && alive.value !== "yes") alive.value = "yes" }
+
+    // External data-only JSON theme hook (v1, colors)
+    ConfigurationValue { id: themePath; key: "/apps/lights-themes/path"; defaultValue: ""; onValueChanged: if (started) reloadTheme.restart() }
+    ConfigurationValue { id: themeRevKey; key: "/apps/lights-themes/rev"; defaultValue: ""; onValueChanged: if (started) reloadTheme.restart() }
+    ConfigurationValue { id: themeApi; key: "/apps/lights-themes/api"; defaultValue: ""; onValueChanged: if (started && value !== "json-1") value = "json-1" }
+    ConfigurationValue { id: themeCaps; key: "/apps/lights-themes/capabilities"; defaultValue: ""; onValueChanged: if (started && value !== "colors") value = "colors" }
+    ConfigurationValue { id: themeStatus; key: "/apps/lights-themes/status"; defaultValue: "" }
+    Timer { id: reloadTheme; interval: 20; onTriggered: root.loadTheme() }
+    property int themeRev: 0
+    property var themeReq: null
+    function allowedThemePath(p) {
+        if (!p || typeof p !== "string") return false
+        if (p.indexOf("..") >= 0 || /[\\?#\r\n]/.test(p) || !/\.json$/.test(p)) return false
+        return p.indexOf("/usr/share/callback-lights-themes/themes/") === 0
+            || p.indexOf("/home/defaultuser/.local/share/callback-lights/themes/") === 0
+            || p.indexOf("/home/defaultuser/android_storage/LightsThemes/") === 0
+    }
+    function setThemeStatus(s) { if (themeStatus.value !== s) themeStatus.value = s }
+    function loadTheme() {
+        var p = String(themePath.value || "").trim(), rev = String(themeRevKey.value || "0")
+        if (themeReq) { try { themeReq.abort() } catch (e) {} themeReq = null }
+        if (!p) {
+            D.clearTheme()
+            setThemeStatus("builtin")
+            themeRev++
+            return
+        }
+        if (!allowedThemePath(p)) {
+            D.clearTheme()
+            setThemeStatus("error " + rev + ": path not allowed")
+            themeRev++
+            return
+        }
+        var x = new XMLHttpRequest()
+        themeReq = x
+        x.onreadystatechange = function() {
+            if (x.readyState !== XMLHttpRequest.DONE || root.themeReq !== x) return
+            root.themeReq = null
+            var src = x.responseText || ""
+            if (!src) {
+                D.clearTheme()
+                root.setThemeStatus("error " + rev + ": file not found or empty")
+                root.themeRev++
+                return
+            }
+            var res = D.loadThemeJson(src)
+            if (res.ok) root.setThemeStatus("ok " + rev)
+            else root.setThemeStatus("error " + rev + ": " + res.error)
+            root.themeRev++
+        }
+        try {
+            x.open("GET", "file://" + p)
+            x.send()
+        } catch (e) {
+            themeReq = null
+            D.clearTheme()
+            setThemeStatus("error " + rev + ": " + e)
+            themeRev++
+        }
+    }
 
     // ---------- lights being tried out ----------
 
@@ -681,7 +741,17 @@ Rectangle {
     }
     Timer { id: refresh; interval: 50; onTriggered: root.collect() }
     // What was kept from before the phone was started is not announced as a change
-    Component.onCompleted: { D.setTwelve(clock.value === "12"); D.setLanguage(language.value || "en"); shownFor = show.value; started = true; here(); refresh.restart() }
+    Component.onCompleted: {
+        D.setTwelve(clock.value === "12")
+        D.setLanguage(language.value || "en")
+        if (themeApi.value !== "json-1") themeApi.value = "json-1"
+        if (themeCaps.value !== "colors") themeCaps.value = "colors"
+        shownFor = show.value
+        started = true
+        here()
+        loadTheme()
+        refresh.restart()
+    }
 
     // An app that calls, by the form of its notice: 1 = it rings, 2 = being talked, 3 = missed (the phone's own too)
     function calling(o) {
@@ -1220,6 +1290,7 @@ Rectangle {
                 Binding { target: view.item; property: "most"; value: volume.item ? volume.item.most : 0; when: modelData === "DotsMusic" }
                 Binding { target: view.item; property: "loud"; value: root.forVolume && volume.item ? volume.item.now : -1; when: modelData === "DotsMusic" }
                 Binding { target: view.item; property: "t"; value: view.on ? root.t : 0 }
+                Binding { target: view.item; property: "theme"; value: root.themeRev }
             }
         }
     }
@@ -1234,5 +1305,6 @@ Rectangle {
         Binding { target: question.item; property: "app"; value: root.clearing && !root.clearing.sms ? root.clearing.app : ""; when: !!root.clearing }
         Binding { target: question.item; property: "done"; value: root.cleared }
         Binding { target: question.item; property: "rest"; value: root.rest }
+        Binding { target: question.item; property: "theme"; value: root.themeRev }
     }
 }

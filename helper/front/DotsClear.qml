@@ -10,9 +10,11 @@ Item {
     property string app
     property bool done
     property real rest: 1               // of the time to answer, 1 to 0
+    property int theme: 0
     readonly property var lines: D.clearLines(kind, who, app)
     onLinesChanged: board.requestPaint()
     onDoneChanged: board.requestPaint()
+    onThemeChanged: board.requestPaint()
 
     Canvas {
         id: board
@@ -25,7 +27,7 @@ Item {
         visible: !s.done
         Repeater {
             model: 30
-            Rectangle { width: 3; height: 3; color: index < Math.ceil(s.rest * 30) ? "#a8a8a8" : "#1b1b1b" }
+            Rectangle { width: 3; height: 3; color: index < Math.ceil(s.rest * 30) ? (s.theme, D.GREY) : (s.theme, D.GRID) }
         }
     }
 }

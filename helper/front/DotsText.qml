@@ -8,6 +8,7 @@ Item {
     property int level
     property bool lit
     property real t
+    property int theme: 0
     property var letter: null       // from D.textLines
     property int part: 0
     property double when: 0
@@ -21,6 +22,7 @@ Item {
     onAppChanged: board.requestPaint()
     onTintChanged: board.requestPaint()
     onAgeChanged: board.requestPaint()
+    onThemeChanged: board.requestPaint()
 
     Canvas {
         id: board

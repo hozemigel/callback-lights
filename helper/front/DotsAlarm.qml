@@ -13,11 +13,13 @@ Item {
     property string below
     property bool ringing
     property bool blink: true
+    property int theme: 0
     onHourChanged: board.requestPaint()
     onMinuteChanged: board.requestPaint()
     onBelowChanged: board.requestPaint()
     onRingingChanged: board.requestPaint()
     onBlinkChanged: board.requestPaint()
+    onThemeChanged: board.requestPaint()
     Timer {
         interval: 1000; repeat: true
         running: s.lit && s.ringing

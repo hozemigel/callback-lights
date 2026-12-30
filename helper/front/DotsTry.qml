@@ -9,7 +9,9 @@ Item {
     property bool lit
     property real t
     property int seconds
+    property int theme: 0
     onSecondsChanged: board.requestPaint()
+    onThemeChanged: board.requestPaint()
 
     Canvas {
         id: board

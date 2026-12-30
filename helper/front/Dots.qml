@@ -10,11 +10,13 @@ Item {
     property real t
     property var signs: null        // from Network.qml
     property bool colon: true
+    property int theme: 0
     onSignsChanged: board.requestPaint()
     onTimeChanged: board.requestPaint()
     onLevelChanged: board.requestPaint()
     onColonChanged: board.requestPaint()
     onLitChanged: board.requestPaint()      // another language may have been chosen
+    onThemeChanged: board.requestPaint()
 
     Timer {
         interval: 1000; repeat: true

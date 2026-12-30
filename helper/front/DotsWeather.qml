@@ -9,10 +9,12 @@ Item {
     property bool lit
     property real t
     property var weather: null
+    property int theme: 0
     readonly property bool moving: true
     readonly property int step: Math.floor(t * 4)
     onWeatherChanged: board.requestPaint()
     onStepChanged: board.requestPaint()
+    onThemeChanged: board.requestPaint()
 
     Canvas {
         id: board

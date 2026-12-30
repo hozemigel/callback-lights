@@ -14,6 +14,7 @@ Item {
     property int skip: 0            // 1 next, -1 previous: shown for a moment after the key
     property int loud: -1           // the volume, for a moment after the key that changed it, and the most there is
     property int most: 0
+    property int theme: 0
     readonly property var lines: D.musicLines(song, artist)
     readonly property int more: Math.max(0, lines.song.length - lines.room)
     readonly property bool moving: more > 0
@@ -25,6 +26,7 @@ Item {
     onMostChanged: board.requestPaint()
     onLinesChanged: board.requestPaint()
     onFromChanged: board.requestPaint()
+    onThemeChanged: board.requestPaint()
 
     Canvas {
         id: board
