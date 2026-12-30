@@ -49,10 +49,12 @@ const HI = 'Hi, I am there in 10 minutes. Coffee?', NEWS = 'Daily News';
 const text = hi => c => D.textPage(c, t, D.textLines('Mia', hi, 'WhatsApp'), 0, D.ago(t - 7 * 60000, +t), '#22c55e', 'WhatsApp');
 page('text', text(HI));
 const call = c => D.news(c, 'call', t, D.newsLines('call', 'Mia', 'WhatsApp'), 0, '', '#22c55e', true, 'WhatsApp');
-const music = c => D.music(c, t, D.musicLines('Last Ninja 2', 'Matt Gray'), 0, 0);
+const music = c => D.music(c, t, D.musicLines('Last Ninja 2', 'Matt Gray'), 0, 0, -1, 0, 'track', true);
 page('call', call);
 page('music', music);
-page('volume', c => D.music(c, t, D.musicLines('Last Ninja 2', 'Matt Gray'), 0, 0, 7, 11));
+page('seek', c => D.music(c, t, D.musicLines('Last Ninja 2', 'Matt Gray'), 0, 0, -1, 0, 'seek', true));
+page('pause', c => D.music(c, t, D.musicLines('Last Ninja 2', 'Matt Gray'), 0, 0, -1, 0, 'pause', true));
+page('volume', c => D.music(c, t, D.musicLines('Last Ninja 2', 'Matt Gray'), 0, 0, 7, 11, 'volume', true));
 page('alarm', c => D.alarm(c, 7, 0, 'ALARM', true));
 page('charge', c => { // as in DotsCharge.qml
   D.board(c); D.dotsMid(c, D.BIG, '79', 8, D.WHITE, 23.5); D.dotsMid(c, D.SMALL, '%', 22, D.WHITE, 23.5); D.dotsMid(c, D.SMALL, '18:40', 32, D.WHITE);

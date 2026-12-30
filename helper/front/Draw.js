@@ -284,7 +284,9 @@ var SNOOZE = [".###.#...#..##...##..####.####","#....##..#.#..#.#..#...#..#...",
 // ---------- music ----------
 // Song names are long: here the letters are made of 2 px dots, half the size, about 12 to a line.
 var PLAY = ["##...","####.","#####","####.","##..."]
-var NEXT = ["#..#..","##.##.","######","##.##.","#..#.."]
+var PAUSE = ["##..##","##..##","##..##","##..##","##..##"]
+var NEXT = ["##...#","###..#","####.#","###..#","##...#"]
+var SEEK = ["#..#..","##.##.","######","##.##.","#..#.."]
 // Letters the dots do not have become the nearest that they have; what is left out has none
 var NEAR = {
     "A": "ÀÁÂÃÄÅĀĂĄǍǞǠǺȀȂȦḀẠẢẤẦẨẪẬẮẰẲẴẶ",
@@ -447,22 +449,26 @@ function face(ctx, time, level, colon, n) {
 // ---------- the music page ----------
 // from: the first line shown of a song too long even so
 var SPEAKER = ["..#", "###", "###", "###", "..#"]
-// loud: the volume instead of the three signs, out of most; -1 or nothing: the signs
-function music(ctx, time, lines, from, skip, loud, most) {
+// loud: the volume instead of the player signs, out of most; -1 or nothing: the signs for mode (track, seek, pause)
+function music(ctx, time, lines, from, skip, loud, most, mode, playing) {
     board(ctx)
     dotsMid(ctx, SMALL, clock(time), 1, WHITE)
-    var back = []
-    for (var r = 0; r < 5; r++) back.push(NEXT[r].split("").reverse().join(""))
+    var i, r
     if (loud >= 0 && most > 0) {
         picture(ctx, SPEAKER, 2, 8, WHITE)
-        for (var i = 0, lit = loud ? Math.max(1, Math.round(loud / most * 22)) : 0; i < 22; i++) {
+        for (i = 0; i < 22; i++) {
+            var lit = loud ? Math.max(1, Math.round(loud / most * 22)) : 0
             ctx.fillStyle = i < lit ? YELLOW : "#3a3a3a"
             for (r = 9; r < 12; r++) dot(ctx, 6 + i, r)
         }
+    } else if (mode === "pause") {
+        if (playing === false) picture(ctx, PLAY, 13, 8, skip ? YELLOW : GREEN)
+        else picture(ctx, PAUSE, 12, 8, skip ? YELLOW : GREEN)
     } else {
-        picture(ctx, back, 3, 8, skip < 0 ? YELLOW : GREY)
-        picture(ctx, PLAY, 13, 8, GREEN)
-        picture(ctx, NEXT, 21, 8, skip > 0 ? YELLOW : GREY)
+        var fwd = mode === "seek" ? SEEK : NEXT, back = []
+        for (r = 0; r < 5; r++) back.push(fwd[r].split("").reverse().join(""))
+        picture(ctx, back, 6, 8, skip < 0 ? YELLOW : GREY)
+        picture(ctx, fwd, 18, 8, skip > 0 ? YELLOW : GREY)
     }
     ctx.fillStyle = "#000000"
     ctx.fillRect(0, 56, 128, 104)

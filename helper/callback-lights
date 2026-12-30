@@ -57,6 +57,17 @@ tile() {
   [ -d "$A" ] && [ ! -h "$A" ] || return 0
   rm -f "$A/.keypad-light" && echo "$t $(date +%s)000" > "$A/.keypad-light" && chown -h "$(stat -c %u:%g "$A")" "$A/.keypad-light" && mv "$A/.keypad-light" "$A/keypad-light"
 }
+# Media seek request from the front screen ("+ pkg" or "- pkg") for the Android app's MediaSessionManager.
+media() {
+  m=$(head -c 128 $TILE/media 2> /dev/null | tr -dc 'a-zA-Z0-9._+ -'); [ -n "$m" ] || return 0
+  : >| $TILE/media
+  case "$m" in "+ "*|"- "*|+|- ) tell media "$m" ;; esac
+}
+# Whether the Android app's notification listener is connected, so the front screen knows MediaSessionManager can be used.
+listening() {
+  case "$(saved listening | tr -dc 01)" in 1) l=yes ;; *) l=no ;; esac
+  [ "$l" = "$listeninglast" ] || { conf write $OURS/listening "\"$l\"" 2> /dev/null && listeninglast=$l; }
+}
 keypad() {
   kept=$(head -c 2 $KEPT 2> /dev/null)
   if [ ! -e /home/.appsupport ]; then
@@ -310,9 +321,10 @@ saved() { head -c 20000 "$A/$1" 2> /dev/null; }
 # here wakes it up.
 watch() {
   bell= pipe= isold= showlast=start
-  mkdir -p $TILE && { [ -e $TILE/keypad ] || : > $TILE/keypad; } && chown defaultuser $TILE/keypad && chmod 600 $TILE/keypad
+  mkdir -p $TILE
+  for f in keypad media; do { [ -e $TILE/$f ] || : > $TILE/$f; } && chown defaultuser $TILE/$f && chmod 600 $TILE/$f; done
   rm -f $BELL; mkfifo -m 600 $BELL && exec 3<> $BELL && pipe=yes
-  last= asked= bluelast= soundlast=start frontlast=start keypadlast=start location= trylast=$(saved trying) keyslast=$(saved keys)
+  last= asked= bluelast= soundlast=start frontlast=start keypadlast=start location= listeninglast= trylast=$(saved trying) keyslast=$(saved keys)
   if /usr/libexec/callback-lights-keys dim; then tell keys yes; else tell keys no; fi
   shown= home= asks= start1= start2= start3=
   [ -e /home/.appsupport ] || keypad
@@ -323,6 +335,7 @@ watch() {
   plugged=$(charging)
   [ -e $U ] || [ $plugged = yes ] || unplugged
   while nap; do
+    media
     n=$(saved keys)
     [ "$n" != "$keyslast" ] && { keyslast=$n; along; }
     # Lights tried out in the app and until when they are on: the front screen counts the seconds once the phone is shut.
@@ -351,6 +364,7 @@ watch() {
     w=$(saved show)
     [ "$w" != "$showlast" ] && show && showlast=$w
     located
+    listening
     guard
   done
 }

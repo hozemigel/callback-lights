@@ -116,7 +116,7 @@ static void collect(int f, const char *tile)
 
 static int bell(const char *dir, const char *pipe, const char *at)
 {
-    static const char *const saved[] = { "front", "show", "wifi-ipv6", "blue-light", "sound", "keypad-light", "keys", "trying", "battery-ask" };
+    static const char *const saved[] = { "front", "show", "wifi-ipv6", "blue-light", "sound", "keypad-light", "keys", "trying", "battery-ask", "listening" };
     int in = inotify_init1(IN_CLOEXEC), out = open(pipe, O_RDWR | O_NONBLOCK | O_CLOEXEC);
     if (in < 0 || out < 0 || inotify_add_watch(in, dir, IN_CLOSE_WRITE | IN_MOVED_TO | IN_ONLYDIR) < 0) return 1;
     int tile = inotify_add_watch(in, at, IN_CLOSE_WRITE | IN_ONLYDIR);    // chosen in the top menu

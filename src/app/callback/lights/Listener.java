@@ -2,9 +2,18 @@ package app.callback.lights;
 
 import android.app.Notification;
 import android.app.NotificationManager;
+import android.content.ComponentName;
+import android.content.Context;
+import android.media.session.MediaController;
+import android.media.session.MediaSessionManager;
+import android.media.session.PlaybackState;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.service.notification.*;
 import android.util.Log;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.util.*;
 
 public class Listener extends NotificationListenerService {
@@ -17,6 +26,7 @@ public class Listener extends NotificationListenerService {
     Log.i("Lights", "listening");
     now = this;
     Letters.send(this, null, null);
+    listening(getApplicationContext(), true);
     Events.start(getApplicationContext());
     Updates.tidy(this);
     Updates.look(getApplicationContext());
@@ -26,10 +36,63 @@ public class Listener extends NotificationListenerService {
     } catch (RuntimeException e) { Log.w("Lights", "no active notifications: " + e); }
   }
 
-  @Override public void onListenerDisconnected() { now = null; }
+  @Override public void onListenerDisconnected() {
+    now = null;
+    Log.i("Lights", "disconnected");
+    listening(getApplicationContext(), false);
+  }
 
   /** The front screen was changed: it may show the text of messages now, or no more. */
   static void again() { if (now != null) Letters.send(now, null, null); }
+
+  /** Tells the helper whether notification access is active, so it knows MediaSessionManager can be used. */
+  static void listening(Context c, boolean on) {
+    try (FileOutputStream f = new FileOutputStream(new File(c.getFilesDir(), "listening"))) {
+      f.write((on ? "1\n" : "0\n").getBytes());
+    } catch (IOException e) { Log.e("Lights", "listening: " + e); }
+  }
+
+  /** Seeks the active Android player: uses its built-in fastForward/rewind when supported, else seekTo ±30 s. */
+  static void mediaSeek(Context c, int way, String pkg) {
+    try {
+      MediaSessionManager msm = c.getSystemService(MediaSessionManager.class);
+      if (msm == null) return;
+      List<MediaController> list = msm.getActiveSessions(new ComponentName(c, Listener.class));
+      if (list == null || list.isEmpty()) { Log.i("Lights", "media seek: no active sessions"); return; }
+      MediaController ctl = null;
+      if (pkg != null && !pkg.isEmpty()) {
+        for (MediaController m : list) if (pkg.equals(m.getPackageName())) { ctl = m; break; }
+      }
+      if (ctl == null) {
+        for (MediaController m : list) {
+          PlaybackState st = m.getPlaybackState();
+          if (st != null && (st.getState() == PlaybackState.STATE_PLAYING || st.getState() == PlaybackState.STATE_BUFFERING)) { ctl = m; break; }
+        }
+      }
+      if (ctl == null) ctl = list.get(0);
+      PlaybackState st = ctl.getPlaybackState();
+      long actions = st != null ? st.getActions() : 0;
+      MediaController.TransportControls tc = ctl.getTransportControls();
+      if (way > 0 && (actions & PlaybackState.ACTION_FAST_FORWARD) != 0) {
+        tc.fastForward();
+        Log.i("Lights", "media fastForward " + ctl.getPackageName());
+      } else if (way < 0 && (actions & PlaybackState.ACTION_REWIND) != 0) {
+        tc.rewind();
+        Log.i("Lights", "media rewind " + ctl.getPackageName());
+      } else if (st != null && (actions & PlaybackState.ACTION_SEEK_TO) != 0) {
+        long pos = st.getPosition();
+        if (st.getState() == PlaybackState.STATE_PLAYING && st.getLastPositionUpdateTime() > 0)
+          pos += Math.round((SystemClock.elapsedRealtime() - st.getLastPositionUpdateTime()) * st.getPlaybackSpeed());
+        long to = Math.max(0, pos + way * 30000L);
+        tc.seekTo(to);
+        Log.i("Lights", "media seekTo " + ctl.getPackageName() + " " + pos + " -> " + to);
+      } else {
+        Log.i("Lights", "media seek unsupported " + ctl.getPackageName() + " actions=" + actions);
+      }
+    } catch (RuntimeException e) {
+      Log.w("Lights", "media seek failed: " + e);
+    }
+  }
 
   /** Whether this is something new to light up for. */
   static boolean counts(StatusBarNotification n, RankingMap ranks) {

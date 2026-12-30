@@ -73,6 +73,11 @@ class Events {
         if (plugged && v.equals("full")) { full = true; battery(c, true); }
         if (!plugged && (v.equals("low") || v.equals("empty"))) once(c, LOW, "");
         break;
+      case "media":
+        String[] parts = v.split(" ", 2);
+        int way = "+".equals(parts[0]) ? 1 : "-".equals(parts[0]) ? -1 : 0;
+        if (way != 0) Listener.mediaSeek(c, way, parts.length > 1 ? parts[1] : "");
+        break;
     }
   }
 

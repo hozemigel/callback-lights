@@ -4,8 +4,9 @@
 // A call always wins, then an alarm. Else: missed calls and messages, charging, low battery,
 // the clock, the next alarm, the weather. Volume up shows the next page, down the one before; the cover stays lit.
 // On a message or a missed call volume down asks CLEAR?, and once more takes it away for good.
-// While music plays its page comes first, and there a short press changes the song, a long one the page. Or, as
-// chosen in the app: a short press changes the volume, a long one the page. Or no such page.
+// While music plays its page comes first, and there a short press changes the track, seeks, toggles play/pause,
+// or changes the volume, as chosen in the app; a long press turns the page. Pressing both volume keys together
+// cycles through the modes. Or no such page.
 import QtQuick 2.6
 import Nemo.Time 1.0
 import org.nemomobile.systemsettings 1.0
@@ -106,6 +107,9 @@ Rectangle {
             darkSince = Date.now()
             finish()
             handled = false
+            bothKeys = false
+            songWay = 0
+            hold.stop()
             if (aimAlarm) first = 0         // seen: the next lighting begins with the clock
             drop()
             if (appCall) { holdCall(); return }
@@ -115,6 +119,9 @@ Rectangle {
         }
         litSince = Date.now()
         over = false
+        if (plays && !playing && (!paused || (pausedAt > 0 && litSince - pausedAt >= 300000))) {
+            plays = false; pausedAt = 0; pauseHold.stop(); silence.stop()
+        }
         if (litSince - arrived > 4000) { touched = litSince; handled = true; if (litSince - darkSince >= 4000) { newcomer = null; marks++ } }
         begin()
         tries = 0
@@ -250,8 +257,8 @@ Rectangle {
     // it is held. Without the helper a press shows only as the cover going dark.
     property bool started: false
     FileWatcher { id: keys; fileName: "/run/callback-lights-key" }
-    FileWatcher { fileName: "/run/callback-lights-key-up"; onExistsChanged: if (exists) root.key(1); else root.release() }
-    FileWatcher { fileName: "/run/callback-lights-key-down"; onExistsChanged: if (exists) root.key(-1); else root.release() }
+    FileWatcher { id: keyUp; fileName: "/run/callback-lights-key-up"; onExistsChanged: if (exists) root.key(1); else root.release() }
+    FileWatcher { id: keyDown; fileName: "/run/callback-lights-key-down"; onExistsChanged: if (exists) root.key(-1); else root.release() }
     // Something new came. The cover service knows nothing of it. On a dark cover of a shut phone a
     // message or a missed call lights it, as a key does; on a lit one the news gets the whole 10 s
     // to be read. That up to a minute after the last key, so that a notice that changes all the
@@ -285,12 +292,24 @@ Rectangle {
         else if (alarmState === 2) { if (Date.now() - snoozedAt > 2000) alarmState = 0 }           // not a double press
         else if (trying > 0) { tried.value = "" }                   // enough of it: what is there otherwise
         else if (asking) answer(way)
-        else if (page.source === "DotsMusic.qml") { songWay = way; hold.restart() }
+        else if (page.source === "DotsMusic.qml") {
+            if (bothKeys) return
+            if (keyUp.exists && keyDown.exists) {
+                bothKeys = true
+                songWay = 0
+                hold.stop()
+                nextMusicMode()
+            } else {
+                songWay = way
+                hold.restart()
+            }
+        }
         else if (way > 0 && more()) { reading = page.id + " " + page.when; hold.restart() }
         else if (way > 0 || !offer()) turn(way)
     }
     function turn(way) { finish(); index = (Math.min(index, pages.length - 1) + way + pages.length) % pages.length }
     property int songWay: 0             // the key held on the music page, until it is known if long
+    property bool bothKeys: false       // both volume keys were pressed together on the music page
     Timer { id: hold; interval: 500; onTriggered: { var w = root.reading ? 1 : root.songWay; root.songWay = 0; root.reading = ""; root.turn(w) } }
     // Volume up on a message with more to read: pressed, the text or its next part; held, the next page
     property string reading: ""         // the one the key was pressed on, until it is known if long
@@ -305,18 +324,43 @@ Rectangle {
     // While music plays each press goes here first: the volume stays as it is, until the press proves to be for it
     function sound() { if (plays && shut && !busy && volume.item) volume.item.press() }
     function release() {
+        if (keyUp.exists || keyDown.exists) return
         if (volume.item) volume.item.release()
+        if (bothKeys) { bothKeys = false; return }
         if (reading) { read(); return }
         if (!songWay) return
         var way = songWay
         songWay = 0
         hold.stop()
         if (!music || busy || alarmState > 0) return
-        if (forVolume) { if (volume.item) volume.item.step(way); return }
-        if (way > 0 ? !player.canGoNext : !player.canGoPrevious) return
-        if (way > 0) player.next(); else player.previous()
-        skip = way
-        skipped.restart()
+        if (activeMusicMode === "volume") { if (volume.item) volume.item.step(way); return }
+        if (activeMusicMode === "track") {
+            if (way > 0 ? !player.canGoNext : !player.canGoPrevious) return
+            if (way > 0) player.next(); else player.previous()
+            skip = way
+            skipped.restart()
+        } else if (activeMusicMode === "seek") {
+            var appPrefix = "org.mpris.MediaPlayer2.AppSupport."
+            var svc = player.currentService || ""
+            if (svc.indexOf(appPrefix) === 0 && listening.value === "yes") {
+                sendMedia((way > 0 ? "+" : "-") + " " + svc.slice(appPrefix.length))
+            } else {
+                if (!player.canSeek) return
+                player.seek(way * 30000000)
+            }
+            skip = way
+            skipped.restart()
+        } else if (activeMusicMode === "pause") {
+            if (playing) { if (!player.canPause) return; player.pause() }
+            else { if (!player.canPlay) return; player.play() }
+            skip = way
+            skipped.restart()
+        }
+    }
+    function sendMedia(cmd) {
+        var x = new XMLHttpRequest()
+        x.open("PUT", "file:///run/callback-lights-tile/media")
+        x.send(cmd)
     }
     // Without that piece of the phone the volume is left to the phone
     Loader { id: volume; source: "Volume.qml" }
@@ -398,15 +442,52 @@ Rectangle {
     // ---------- music ----------
 
     // The phone's own player and Android's come the same way. The page stays 3 s after the music
-    // stops: between two songs some players report a stop.
+    // stops (between two tracks some players report a stop), and 5 min while paused so Keys: pause can resume it.
     property bool plays: false
-    ConfigurationValue { id: musicKeys; key: "/apps/lights-cover/music"; defaultValue: "" }       // volume, hidden; anything else: the keys change the song
-    readonly property bool forVolume: musicKeys.value === "volume"
+    property double pausedAt: 0
+    ConfigurationValue { id: musicKeys; key: "/apps/lights-cover/music"; defaultValue: ""; onValueChanged: root.musicMode = "" }       // seek, pause, volume, hidden; anything else: track
+    ConfigurationValue { id: listening; key: "/apps/lights-cover/listening"; defaultValue: "" }                                        // yes when Android notification listener is connected
+    readonly property var musicModes: {
+        var m = []
+        if (player.canGoNext || player.canGoPrevious) m.push("track")
+        if (player.canSeek) m.push("seek")
+        if (player.canPause || player.canPlay) m.push("pause")
+        if (volume.item) m.push("volume")
+        return m.length > 0 ? m : ["track"]
+    }
+    property string musicMode: ""       // temporary override on the music page; "" uses musicKeys.value
+    readonly property string activeMusicMode: {
+        if (musicMode && musicModes.indexOf(musicMode) >= 0) return musicMode
+        var pref = musicKeys.value || "track"
+        if (musicModes.indexOf(pref) >= 0) return pref
+        return musicModes[0]
+    }
+    readonly property bool showingMusic: lit && !over && (shut || sure) && page.source === "DotsMusic.qml"
+    onShowingMusicChanged: if (!showingMusic && !(paused && musicMode === "pause")) musicMode = ""
+    onPlaysChanged: if (!plays) { pausedAt = 0; musicMode = "" }
+    readonly property bool forVolume: activeMusicMode === "volume"
+    function nextMusicMode() {
+        if (musicModes.length < 2) return
+        musicMode = musicModes[(musicModes.indexOf(activeMusicMode) + 1) % musicModes.length]
+    }
     readonly property bool music: plays && musicKeys.value !== "hidden"
     property int skip: 0
     readonly property bool playing: player.playbackStatus === Mpris.Playing
-    onPlayingChanged: if (playing) { silence.stop(); if (!plays) { var first = index === 0; plays = true; if (first) index = 0 } } else silence.restart()
+    readonly property bool paused: player.playbackStatus === Mpris.Paused && !!player.currentService
+    onPlayingChanged: updatePlayback()
+    onPausedChanged: updatePlayback()
+    function updatePlayback() {
+        if (playing) {
+            silence.stop(); pauseHold.stop(); pausedAt = 0
+            if (!showingMusic && musicMode === "pause") musicMode = ""
+            if (!plays) { var first = index === 0; plays = true; if (first) index = 0 }
+        } else if (plays) {
+            if (paused) { silence.stop(); if (!pausedAt) pausedAt = Date.now(); pauseHold.restart() }
+            else { pauseHold.stop(); pausedAt = 0; silence.restart() }
+        }
+    }
     Timer { id: silence; interval: 3000; onTriggered: root.plays = false }
+    Timer { id: pauseHold; interval: 300000; onTriggered: if (root.showingMusic) pauseHold.restart(); else root.plays = false }
     Timer { id: skipped; interval: 900; onTriggered: root.skip = 0 }
     MprisController { id: player }
     function text(v) { return v === undefined || v === null ? "" : typeof v === "object" && v.length !== undefined ? Array.prototype.join.call(v, ", ") : String(v) }
@@ -1177,6 +1258,8 @@ Rectangle {
                 Binding { target: view.item; property: "skip"; value: root.skip; when: modelData === "DotsMusic" }
                 Binding { target: view.item; property: "most"; value: volume.item ? volume.item.most : 0; when: modelData === "DotsMusic" }
                 Binding { target: view.item; property: "loud"; value: root.forVolume && volume.item ? volume.item.now : -1; when: modelData === "DotsMusic" }
+                Binding { target: view.item; property: "mode"; value: root.activeMusicMode; when: modelData === "DotsMusic" }
+                Binding { target: view.item; property: "playing"; value: root.playing; when: modelData === "DotsMusic" }
                 Binding { target: view.item; property: "t"; value: view.on ? root.t : 0 }
             }
         }

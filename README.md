@@ -155,7 +155,9 @@ With the phone closed, the volume keys do this (**Help** on the Front screen pag
 |---|---|---|
 | Clock, weather and other pages | next page | previous page |
 | Message or missed call | the text or the rest of it, then next page; held: next page | asks **CLEAR?** Volume down again clears it, volume up or waiting keeps it |
-| Music | next song, held: next page | previous song, held: previous page |
+| Music, with **Keys: track** | next track, held: next page | previous track, held: previous page |
+| Music, with **Keys: seek** | seek forward, held: next page | seek back, held: previous page |
+| Music, with **Keys: pause** | play or pause, held: next page | play or pause, held: previous page |
 | Music, with **Keys: volume** | louder, held: next page | quieter, held: previous page |
 | Alarm | snooze | snooze |
 
@@ -168,7 +170,7 @@ In Lights you choose:
   - **New message**: lights the closed phone for about ten seconds, or stays dark until you press a volume key. In quiet hours, and while the phone is set to **Do not disturb**, it stays dark, except for the **Exceptions** you chose for the quiet hours
   - **Open phone**: as usual, or **To message**: if you open the phone while a message is on the front screen, its app opens with that chat. With a lock code it waits until you have typed it. Off until you turn it on
 - **Signal, Wi-Fi**: the signs above the clock, shown or hidden. Hidden leaves the date, the time and the battery, and the front screen then does not look at the network at all
-- **Music**: on its page the volume keys change the song, or the volume, which the page then shows all the time. Held, they turn the page, and on a dark screen the first press only lights it. Hidden: no page for music, and the volume keys turn the pages. The volume goes no higher than the level from which the phone warns about loud music, until you have accepted that warning on the open phone
+- **Music**: on its page the volume keys change the track, seek forward/back (using an Android player's built-in fast-forward/rewind when supported, or ±30 s), toggle play/pause, or adjust the volume (shown on screen). Pressing both volume keys together cycles between the modes. Held, they turn the page, and on a dark screen the first press only lights it. Hidden: no page for music, and the volume keys turn the pages. The volume goes no higher than the level from which the phone warns about loud music, until you have accepted that warning on the open phone
 - **Weather**: up to three cities, or off. Left and right on that row pick the city that shows first, OK adds and removes cities. **My location**, the first choice under Add a city, is the town nearest to wherever the phone is, with a small pin beside its name; it needs **Location** turned on in the phone's settings. Close the phone while you are on that row and the front screen starts with that city; after that it starts with the clock again. The page after the clock is the next alarm, if one is set, and then come the cities. An alarm set within the last minute shows first, once
 
 What Android itself keeps silent, such as a muted chat, does not show there, and neither does what stays for as long as an app runs, such as a VPN. The lights leave those out too.

@@ -16,8 +16,8 @@ class Front {
   /** The text of messages: at once, after volume up, or never. */
   static final String[] TEXT = {"shown", "key", "hidden"};
   int text = 2;
-  /** The music page: the volume keys change the song or the volume there, or it does not show. */
-  static final String[] MUSIC = {"songs", "volume", "hidden"};
+  /** The music page: the volume keys change the track, seek, pause or change the volume there, or it does not show. */
+  static final String[] MUSIC = {"track", "seek", "pause", "volume", "hidden"};
   int music;
   /** Name|latitude|longitude, and |F where Fahrenheit is usual: the city that shows first. Without weather place is empty; city stays, to come back to. */
   String place = "", city = "", apps = "all", quiet = "", except = "", language = "", id = "";
