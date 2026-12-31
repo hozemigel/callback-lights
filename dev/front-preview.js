@@ -5,7 +5,7 @@
 const fs = require('fs'), zlib = require('zlib'), path = require('path');
 const root = path.join(__dirname, '..'), out = path.join(root, 'assets/front');
 const D = new Function(fs.readFileSync(path.join(root, 'helper/front/Draw.js'), 'utf8').replace('.pragma library', '') +
-  ';return { EMOJI, WORDS, ago, textLines, textPage, tr, news, newsLines, face, board, dotsMid, bigClock, weather, word, setLanguage, music, musicLines, alarm, clear, clearLines, dots, dot, wide, clock, glow, BIG, BOLT, YELLOW, SMALL, WHITE, BLUE, LOW, GREEN, fineOn, WARM, CORAL }')();
+  ';return { agenda, agendaPage, EMOJI, WORDS, ago, textLines, textPage, tr, news, newsLines, face, board, dotsMid, bigClock, weather, word, setLanguage, music, musicLines, alarm, clear, clearLines, dots, dot, wide, clock, glow, BIG, BOLT, YELLOW, SMALL, WHITE, BLUE, LOW, GREEN, fineOn, WARM, CORAL }')();
 
 function png(file, w, h, at) { // at(x, y) = colour as 0xRRGGBB, or -1 for none
   const seen = new Map(), rows = Buffer.alloc((w + 1) * h);
@@ -66,6 +66,11 @@ const MOMENT = { fireworks: 8.05, glasses: 0.72, confetti: 4.6, fireplace: 3.2, 
 const greeting = kind => c => N.paint(c, kind, MOMENT[kind], YEAR, true);
 for (const kind of N.KINDS) page('newyear-' + kind, greeting(kind));
 page('weather', c => D.weather(c, { city: '', now: 8, code: 3, day: true, high: 9, low: 6 }, 0));
+const at = (day, h, m) => +new Date(2026, 11, day, h, m || 0);
+const agenda = (dentist, birthday) => c => D.agendaPage(c, t, D.agenda([
+  { title: dentist, start: at(23, 9, 30), end: at(23, 10), whole: false, color: '#ff9a3c' },
+  { title: birthday, start: at(24, 0), end: at(25, 0), whole: true, birthday: true, color: '#cee7ff' }], +t), 0);
+page('agenda', agenda('Dentist', 'Mia'));
 
 // The ones with words in them, once more for each language in assets/lang. What the message says is in its file too.
 for (const file of fs.readdirSync(path.join(root, 'assets/lang'))) {
@@ -77,6 +82,7 @@ for (const file of fs.readdirSync(path.join(root, 'assets/lang'))) {
   page('plain-' + language, c => D.face(c, t, 79, true, null));
   page('alarm-' + language, c => D.alarm(c, 7, 0, 'ALARM', true));
   page('hidden-' + language, message(D.tr('New messages'), 'WhatsApp', '#22c55e', '3'));
+  page('agenda-' + language, agenda(say('Dentist'), 'Mia'));
   page('text-' + language, text(say(HI)));
   page('news-' + language, message(say(NEWS), say(NEWS), '#a8a8a8', ''));
   for (const kind of N.KINDS) page('newyear-' + kind + '-' + language, greeting(kind));

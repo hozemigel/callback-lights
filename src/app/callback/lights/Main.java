@@ -263,7 +263,7 @@ public class Main extends Activity {
   // ---- front screen: what is chosen here the helper gives to the phone's home screen ----
 
   Front front = new Front();
-  static final int WISH = -1, NEWS = 1, MUSIC = 2, WEATHER = 3, SIGNAL = 4; // their rows
+  static final int WISH = -1, NEWS = 1, MUSIC = 2, CALENDAR = 3, WEATHER = 4, SIGNAL = 5; // their rows
   /** Around New Year there is one more, before all the others. */
   boolean season;
   int line() { return season ? sel - 1 : sel; }
@@ -294,6 +294,7 @@ public class Main extends Activity {
     else if (i == 0) front.on = !front.on || front.gaveUp(this);
     else if (i == NEWS) { if (d > 0) messages(); return; }
     else if (i == SIGNAL) front.plain = !front.plain;
+    else if (i == CALENDAR) front.calendar = !front.calendar;
     else if (i == MUSIC) { // round and round, and hidden is always the last one, whichever of the others was there at first
       int[] order = volumeFirst ? new int[]{1, 0, 2} : new int[]{0, 1, 2};
       int at = 0;
@@ -340,6 +341,7 @@ public class Main extends Activity {
     {"call", "Calls", "Who is calling, also from", "WhatsApp and other apps.", "Open the phone to answer."},
     {"alarm", "Alarm", "When it rings, volume up or", "down snoozes it. You set it", "in the phone's own Clock."},
     {"music", "Music", "Volume keys: next song, song", "before. Held: other pages.", "Or the volume: see Music."},
+    {"agenda", "Calendar", "What comes next, two at", "most, after the alarm. Off", "until you turn it on."},
     {"weather", "Weather", "Your cities, after the clock", "and the alarm. Pick them on", "the Weather row, up to three."},
     {"charge", "Charging, low battery", "Comes by itself when you", "plug in, and when 15 % or", "less is left."}};
 
@@ -1045,8 +1047,8 @@ public class Main extends Activity {
         boolean old = f.on && f.old(m), failed = f.gaveUp(m), on = f.on && !failed;
         waits = Front.file(m).exists() && !done.endsWith(" " + f.id);
         String[][] rows = {{"Front screen", on ? "On" : "Off"}, {"Messages", ""}, {"Music", new String[]{"Keys: songs", "Keys: volume", "Hidden"}[f.music]},
-          {"Weather", city.isEmpty() ? "Off" : Front.label(f.place)}, {"Signal, Wi-Fi", f.plain ? "Hidden" : "Shown"}};
-        final int more = m.season ? 1 : 0; final float h = m.season ? 37 : 44;
+          {"Calendar", f.calendar ? "Shown" : "Hidden"}, {"Weather", city.isEmpty() ? "Off" : Front.label(f.place)}, {"Signal, Wi-Fi", f.plain ? "Hidden" : "Shown"}};
+        final int more = m.season ? 1 : 0; final float h = m.season ? 32 : 38;
         if (m.season) wishes(c, 42, h, f);
         for (int i = 0; i < rows.length; i++)
           if (i == NEWS) leads(c, i + more, 42 + (i + more) * h, h, rows[i][0], () -> m.messages());
@@ -1061,6 +1063,9 @@ public class Main extends Activity {
             : f.music == 2 ? new String[]{"Hidden: no page for music.", "The volume keys turn the", "pages, as always."}
             : f.music == 1 ? new String[]{"The volume keys make it", "louder or quieter. Hold one:", "the other pages. Messages", "still show when they come."}
             : new String[]{"Press a volume key: next", "song or the one before.", "Hold it: the other pages."},
+          m.helperBehind() ? new String[]{"This needs the newest", "helper: choose Helper in", "the menu and press Update."}
+            : f.calendar ? new String[]{"Shown: the next two events", "of this week, from the", "phone's own Calendar.", "Anyone near the closed", "phone can read them."}
+            : new String[]{"Hidden: no page for the", "calendar. Shown: the next", "two events, from the", "phone's own Calendar."},
           f.places.isEmpty() ? new String[]{"Press OK to pick your city.", "The forecast is from", "open-meteo.com, once an", "hour at most.", "Off: nothing is asked."}
             : Front.here(f.place) && Front.location(m).equals("off") ? new String[]{"Location is off in the", "phone, so this cannot show.", "Turn it on: Settings,", "Location."}
             : city.isEmpty() ? new String[]{"Off: nothing is asked.", "Left, right: your cities.", "OK: add or remove one."}
@@ -1068,7 +1073,7 @@ public class Main extends Activity {
           m.helperBehind() ? new String[]{"This needs the newest", "helper: choose Helper in", "the menu and press Update."}
             : new String[]{"Shown: the mobile signal,", "LTE or 3G, and Wi-Fi above", "the clock.", "Hidden: only the date, time", "and battery."}};
         String clock = f.plain ? "plain" : "clock";
-        String[] pictures = {clock, message(f), new String[]{"music", "volume", clock}[f.music], "weather", clock};
+        String[] pictures = {clock, message(f), new String[]{"music", "volume", clock}[f.music], f.calendar ? "agenda" : clock, "weather", clock};
         int at = Math.min(m.line(), SIGNAL);
         if (at == WISH) {
           boolean none = f.wish == Front.WISHES.length - 1;

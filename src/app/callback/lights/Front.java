@@ -27,6 +27,8 @@ class Front {
     Calendar c = Calendar.getInstance();
     return c.get(Calendar.MONTH) == Calendar.DECEMBER && c.get(Calendar.DAY_OF_MONTH) == 31 || c.get(Calendar.MONTH) == Calendar.JANUARY && c.get(Calendar.DAY_OF_MONTH) == 1;
   }
+  /** What comes next in the calendar of the phone. Off at first: anyone can read the closed phone. */
+  boolean calendar;
   /** Name|latitude|longitude, and |F where Fahrenheit is usual: the city that shows first. Without weather place is empty; city stays, to come back to. */
   String place = "", city = "", apps = "all", quiet = "", except = "", language = "", id = "";
   /** All cities, in the order they were added, and the country of each. Every one is a page of the front screen, so not many. */
@@ -51,6 +53,7 @@ class Front {
           case "open": f.enter = v.equals("message"); break;
           case "music": f.music = Math.max(0, Arrays.asList(MUSIC).indexOf(v)); break;
           case "newyear": f.wish = Math.max(0, Arrays.asList(WISHES).indexOf(v)); break;
+          case "calendar": f.calendar = v.equals("shown"); break;
           case "language": f.language = v; break;
           case "quiet": f.quiet = v; break;
           case "except": f.except = v; break;
@@ -77,7 +80,7 @@ class Front {
     File f = new File(c.getFilesDir(), "front.new");
     try (FileWriter w = new FileWriter(f)) {
       w.write("id=" + id + "\nview=" + (on ? "on" : "off") + "\nsignal=" + (plain ? "hidden" : "shown") + "\napps=" + apps + "\nnames=" + (hidden ? "hidden" : "shown")
-        + "\ntext=" + TEXT[text] + "\nmessage=" + (dark ? "dark" : "lights") + "\nopen=" + (enter ? "message" : "usual") + "\nmusic=" + MUSIC[music] + "\nnewyear=" + WISHES[wish] + "\nlanguage=" + language + "\nquiet=" + quiet + "\nexcept=" + except + "\nplace=" + place + "\ncity=" + city
+        + "\ntext=" + TEXT[text] + "\nmessage=" + (dark ? "dark" : "lights") + "\nopen=" + (enter ? "message" : "usual") + "\nmusic=" + MUSIC[music] + "\nnewyear=" + WISHES[wish] + "\ncalendar=" + (calendar ? "shown" : "hidden") + "\nlanguage=" + language + "\nquiet=" + quiet + "\nexcept=" + except + "\nplace=" + place + "\ncity=" + city
         + "\nplaces=" + String.join(";", places) + "\nwhere=" + String.join(";", where.subList(0, places.size())) + "\n");
     } catch (IOException e) { return false; }
     if (!f.renameTo(file(c))) return false;
