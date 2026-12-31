@@ -2,7 +2,7 @@
 // dconf /desktop/lipstick-jolla-home/aux_display_view; the helper puts this one there when the front
 // screen is turned on in the app, and what was chosen for it under /apps/lights-cover.
 // A call always wins, then an alarm. Else: missed calls and messages, charging, low battery,
-// the clock, the next alarm, the weather. Volume up shows the next page, down the one before; the cover stays lit.
+// the clock, the next alarm, the calendar, the weather. Volume up shows the next page, down the one before; the cover stays lit.
 // On a message or a missed call volume down asks CLEAR?, and once more takes it away for good.
 // While music plays its page comes first, and there a short press changes the song, a long one the page. Or, as
 // chosen in the app: a short press changes the volume, a long one the page. Or no such page.
@@ -44,6 +44,7 @@ Rectangle {
         if (low) p.push({ source: "DotsBattery.qml" })
         p.push({ source: "Dots.qml" })
         if (nextAlarm) p.push(nextAlarm)
+        if (agenda.length) p.push({ source: "DotsAgenda.qml", agenda: agenda })
         for (var i = 0; i < weather.length; i++) p.push({ source: "DotsWeather.qml", id: "weather " + weather[i].place, weather: weather[i] })
         return p
     }
@@ -123,6 +124,8 @@ Rectangle {
         begin()
         tries = 0
         ask()
+        if (calendar.item) calendar.item.ask()
+        planAgenda()
         if (appCall) shimmer.call("KeepLit", [true]); else if (keys.exists && !ringing) stay()
         if (greeting || alarmState > 0) { see(); return }
         var last = Math.min(index, pages.length - 1)
@@ -164,7 +167,7 @@ Rectangle {
     function lights(p) { return (p.person || !all || (quietNow() && excepted(p))) && !hush(p) }
     // Of the page's own words and the days: chosen in the app
     ConfigurationValue { id: language; key: "/apps/lights-cover/language"; defaultValue: ""; onValueChanged: root.speak() }
-    function speak() { D.setLanguage(language.value || "en"); refresh.restart(); pick() }
+    function speak() { D.setLanguage(language.value || "en"); refresh.restart(); pick(); planAgenda() }
     // The helper takes this away and waits for it to come back: so it knows that the page is really there
     ConfigurationValue { id: alive; key: "/apps/lights-cover/alive"; onValueChanged: root.here() }
     function here() { if (started && alive.value !== "yes") alive.value = "yes" }
@@ -1004,6 +1007,19 @@ Rectangle {
     ConfigurationValue { id: signs; key: "/apps/lights-cover/signal"; defaultValue: "" }        // shown, unless hidden in the app
     Binding { target: network.item; property: "lit"; value: root.lit && root.page.source === "Dots.qml" }
 
+    // ---------- calendar ----------
+
+    // What comes next in the phone's own calendar, only if that was turned on in the app: anyone can read the closed phone.
+    // Without that piece of the phone there is no such page.
+    ConfigurationValue { id: dates; key: "/apps/lights-cover/calendar"; defaultValue: "" }       // shown, else not
+    Loader { id: calendar; active: dates.value === "shown"; source: "Agenda.qml"; onItemChanged: root.planAgenda() }
+    Connections { target: calendar.item; onEventsChanged: root.planAgenda() }
+    property var agenda: []
+    function planAgenda() {
+        var l = calendar.item ? D.agenda(calendar.item.events, Date.now()) : []
+        if (JSON.stringify(l) !== JSON.stringify(agenda)) agenda = l
+    }
+
     // ---------- weather ----------
 
     // From open-meteo.com, free and without an account; it is told the places below and nothing else.
@@ -1104,7 +1120,7 @@ Rectangle {
     property var weather: []
     property var request: null
     property int tries: 0
-    onTimeChanged: look()
+    onTimeChanged: { look(); planAgenda() }
     function told() { try { var f = JSON.parse(forecast.value); if (f.at && f.unit === unit) return f } catch (e) { } return null }   // null: nothing asked yet
     function look() {
         var f = told(), l = []
@@ -1252,7 +1268,7 @@ Rectangle {
         width: 128; height: 160
         x: root.shift <= 128 ? -root.shift : 256 - root.shift
         Repeater {
-            model: ["Dots", "DotsCharge", "DotsMusic", "DotsWeather", "DotsMessage", "DotsText", "DotsMissed", "DotsBattery", "DotsCall", "DotsAlarm", "DotsTry", "DotsNewYear"]
+            model: ["Dots", "DotsCharge", "DotsMusic", "DotsAgenda", "DotsWeather", "DotsMessage", "DotsText", "DotsMissed", "DotsBattery", "DotsCall", "DotsAlarm", "DotsTry", "DotsNewYear"]
             Loader {
                 id: view
                 readonly property bool on: root.page.source === source_
@@ -1268,6 +1284,8 @@ Rectangle {
                         item.hour = p.hour; item.minute = p.minute; item.below = p.below; item.ringing = !!p.rings
                     } else if (item.seconds !== undefined) {
                         item.seconds = p.seconds
+                    } else if (item.agenda !== undefined) {
+                        item.agenda = p.agenda
                     } else if (item.weather !== undefined) {
                         item.weather = p.weather
                     } else if (item.wish !== undefined) {

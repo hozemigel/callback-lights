@@ -12,7 +12,8 @@ var WORDS = {
         "NO SIM": "BEZ SIM", "NEW": "NOVÉ", "HIDDEN": "SKRYTÉ", "MUSIC": "HUDBA", "ALARM": "BUDÍK", "SNOOZE": "ODLOŽENO",
         "New message": "Nová zpráva", "New messages": "Nové zprávy", "Missed call": "Zmeškaný hovor", "Missed calls": "Zmeškané hovory", "Incoming call": "Příchozí hovor",
         "CLEAR?": "SMAZAT?", "CLEARED": "SMAZÁNO", "YES": "ANO", "NO": "NE", "HERE": "TADY", "GROUP": "SKUPINA", "HAPPY": "ŠŤASTNÝ", "NEW YEAR": "NOVÝ ROK",
-        "NOW": "TEĎ", "# MIN AGO": "# MIN", "# H AGO": "# H", "# D AGO": "# D"
+        "NOW": "TEĎ", "# MIN AGO": "# MIN", "# H AGO": "# H", "# D AGO": "# D",
+        "TODAY": "DNES", "EVENT": "UDÁLOST"
     }
 }
 var words = {}
@@ -563,6 +564,72 @@ function weather(ctx, w, step) {
     fine(ctx, hi, left, 146)
     ctx.fillStyle = GREY
     fine(ctx, lo, left + hi.width + 6, 146)
+}
+
+// ---------- the calendar ----------
+// What comes next, two at most, ready to be drawn. events: { title, start, end (ms; of a whole day the midnight after it), whole, birthday, color }.
+// What is over is left out, and what is in two calendars is there once. On the same day what has a time comes before
+// what lasts the whole day, so that a birthday does not hide an appointment.
+function agenda(events, now) {
+    var today = midnight(now), had = {}, l = []
+    for (var i = 0; i < events.length; i++) {
+        var e = events[i], same = [String(e.title).trim().toLowerCase(), e.start, e.end, e.whole].join("|")
+        if (!(e.start > now || e.end > now) || had[same]) continue
+        had[same] = true
+        l.push({ e: e, day: Math.max(today, midnight(e.start)) })
+    }
+    l.sort(function(a, b) { return a.day - b.day || (a.e.whole ? 1 : 0) - (b.e.whole ? 1 : 0) || a.e.start - b.e.start || (a.e.title < b.e.title ? -1 : a.e.title > b.e.title ? 1 : 0) })
+    return l.slice(0, 2).map(function(o) {
+        var e = o.e, title = String(e.title).slice(0, NAME), lines = legible(title) ? wrap(said(title), 62) : []
+        if (!lines.length) lines = [latin(tr("EVENT"))]
+        if (e.birthday) lines = wrap(said("\uD83C\uDF82 " + lines.join(" ")), 62)
+        return { when: span(e, now, today), title: lines, color: bright(e.color) }
+    })
+}
+function midnight(ms) { var d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() }
+// TODAY 17:00, FRI 1 17:00, NOW - 18:30; of whole days TODAY, FRI 1 - SUN 3
+function span(e, now, today) {
+    var from = midnight(e.start), to = midnight(Math.max(e.start, e.end - 1)), begun = e.start <= now
+    function name(d) { return latin(d === today ? tr("TODAY") : day(new Date(d))) }
+    if (!e.whole && !begun) return name(from) + " " + clock(new Date(e.start))
+    var a = e.whole ? name(Math.max(from, today)) : latin(tr("NOW")), b = !e.whole && to === today ? clock(new Date(e.end)) : name(to)
+    if (e.whole && to <= Math.max(from, today)) return a
+    return word(a + " - " + b).width <= 62 ? a + " - " + b : a + "-" + b
+}
+// A calendar's colour may be too dark to be read on black
+function bright(color) {
+    var m = /^#(?:..)?(..)(..)(..)$/.exec(String(color)), c = m ? [1, 2, 3].map(function(i) { return parseInt(m[i], 16) }) : null
+    if (!c || c.some(isNaN)) return BLUE
+    var light = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11, k = Math.max(0, (140 - light) / (255 - light))
+    return "#" + c.map(function(v) { return ("0" + Math.round(v + (255 - v) * k).toString(16)).slice(-2) }).join("")
+}
+// How many lines of each title there is room for: one alone has five; two share four, and a short one leaves its room to the other
+function agendaRooms(list) {
+    var n = list.map(function(e) { return e.title.length })
+    return n.length < 2 ? [5] : [Math.max(2, 4 - n[1]), Math.max(2, 4 - n[0])]
+}
+// step: a title too long even so moves up a line with each
+function agendaPage(ctx, time, list, step) {
+    board(ctx)
+    dotsMid(ctx, SMALL, clock(time), 1, WHITE)
+    ctx.fillStyle = "#000000"
+    ctx.fillRect(0, 32, 128, 128)
+    var rooms = agendaRooms(list), show = list.map(function(e, i) {
+        var more = Math.max(0, e.title.length - rooms[i]), from = more ? step % (more + 1) : 0
+        return e.title.slice(from, from + rooms[i])
+    })
+    var high = -8
+    for (var i = 0; i < show.length; i++) high += (1 + show[i].length) * 18 + (i ? 8 : 0)
+    var y = 38 + Math.floor((118 - high) / 2)
+    for (i = 0; i < show.length; i++) {
+        [list[i].when].concat(show[i]).forEach(function(line, j) {
+            var w = word(line)
+            ctx.fillStyle = j ? WHITE : list[i].color
+            fine(ctx, w, Math.floor((64 - w.width) / 2), y)
+            y += 18
+        })
+        y += 8
+    }
 }
 
 // ---------- how long the lights being tried out stay on ----------
